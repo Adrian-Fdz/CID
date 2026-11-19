@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown, Instagram, Linkedin, Mail, Menu, MessageCircle, Phone, X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Instagram, Linkedin, Mail, Menu, MessageCircle, Phone, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { images } from './assets'
 import { CONTACT } from './contact'
+import CidWordmark from './CidWordmark'
+import { ActionLink, ActionContent } from './ActionControls'
+import { scrollToElement, scrollToTop } from './SmoothScroll'
 import americasMap from './americas-map.svg'
 import client01 from './assets/client-logos/client-01.png'
 import colgateLogo from './assets/client-logos/colgate.png'
@@ -17,6 +20,8 @@ import saborTealLogo from './assets/client-logos/sabor-2026-teal.png'
 import client11 from './assets/client-logos/client-11.png'
 import client12 from './assets/client-logos/client-12.png'
 import saborRedLogo from './assets/client-logos/sabor-2026-red.png'
+
+const BrandLab = lazy(() => import('./BrandExperiments'))
 
 const services = [
   {
@@ -73,8 +78,8 @@ const services = [
     detail: 'Cuando un reto no encaja en una metodología existente, diseñamos el estudio, protocolo y herramientas desde cero.',
     long: 'No todos los retos encajan en una metodología existente. Diseñamos el estudio, el protocolo y las herramientas desde cero, incluyendo equipos especiales y preparación de muestras, alrededor de la pregunta de tu negocio.',
     outcome: 'Un estudio hecho exactamente para tu pregunta.',
-    image: images.analysis,
-    imageAlt: 'Análisis de resultados de investigación sobre una mesa de trabajo',
+    image: images.samplePreparation,
+    imageAlt: 'Preparación manual de muestras textiles para una evaluación de suavizante',
     methods: ['Equipos especiales', 'Preparación de muestras', 'Protocolos propios', 'Estudios integrales'],
   },
 ]
@@ -88,7 +93,7 @@ const consumerMethods = [
     detail: 'Un método muy especializado: cada participante evalúa el aroma dentro de una cápsula que se limpia entre muestra y muestra, para que no quede ningún otro olor. El resultado es una percepción pura, sin interferencias del ambiente ni de otras muestras.',
     ideal: 'Comparar aromas y medir agrado e intensidad sin interferencias',
     image: images.sniffTest,
-    alt: 'Persona evaluando un aroma dentro de una cápsula olfativa aislada',
+    alt: 'Participante evaluando el aroma de una muestra en una cabina olfativa',
     featured: true,
   },
   {
@@ -129,7 +134,7 @@ const consumerMethods = [
     detail: 'El participante lleva el producto a su hogar y lo usa en su rutina durante un periodo definido. Así capturamos la experiencia completa: cómo se siente al usarlo, cómo se recuerda y qué lo hace volver a elegirlo.',
     ideal: 'Validar desempeño y agrado en condiciones reales de uso',
     image: images.homeUse,
-    alt: 'Persona probando un producto en su casa',
+    alt: 'Persona lavando ropa en su hogar durante una prueba de uso',
   },
 ]
 
@@ -137,13 +142,89 @@ const consumerUses = ['Validación de producto', 'Benchmark competitivo', 'Prefe
 
 const otherServices = services.filter(service => service.number !== '01')
 
-const process = [
-  ['01', 'Definir', 'La pregunta de negocio'],
-  ['02', 'Investigar', 'El contexto y las personas'],
-  ['03', 'Evaluar', 'La experiencia sensorial'],
-  ['04', 'Analizar', 'Lo que revelan los datos'],
-  ['05', 'Recomendar', 'La siguiente decisión'],
+const flowExample = '¿Podemos reducir el costo de una fragancia sin que el consumidor lo note?'
+
+const flowSteps = [
+  {
+    number: '01',
+    title: 'Definir',
+    action: 'Aterrizamos contigo la decisión que hay detrás de la pregunta y qué tendría que ser cierto para tomarla.',
+    result: 'El planteamiento del estudio: objetivo, público y criterio de éxito.',
+    example: 'Definimos cuánta diferencia sensorial es aceptable y en qué consumidores importa.',
+  },
+  {
+    number: '02',
+    title: 'Investigar',
+    action: 'Conocemos el producto, la categoría y a las personas que lo usan, y diseñamos el estudio a la medida.',
+    result: 'Un diseño de estudio claro: método, muestra y protocolo.',
+    example: 'Comparamos la fórmula actual contra la optimizada con consumidores reales.',
+  },
+  {
+    number: '03',
+    title: 'Evaluar',
+    action: 'Llevamos las muestras a las personas con el método adecuado: sniff test, focus group, uso en casa o paneles.',
+    result: 'Datos de percepción recogidos con protocolos controlados.',
+    example: 'Un sniff test mide si las personas distinguen una fórmula de la otra.',
+  },
+  {
+    number: '04',
+    title: 'Analizar',
+    action: 'Cruzamos lo que dicen las personas con lo que muestran los datos para separar lo que importa de lo que no.',
+    result: 'Hallazgos claros: qué pesa en la preferencia y por qué.',
+    example: 'Vemos que el cambio no altera la preferencia en el segmento principal.',
+  },
+  {
+    number: '05',
+    title: 'Recomendar',
+    action: 'Traducimos los hallazgos en una recomendación concreta para tu siguiente decisión.',
+    result: 'Una recomendación accionable, respaldada por datos.',
+    example: 'Adoptar la fórmula optimizada con el ahorro de costo respaldado por la percepción del consumidor.',
+  },
 ]
+
+function DecisionFlow() {
+  const [active, setActive] = useState(0)
+  const stepRefs = useRef<(HTMLLIElement | null)[]>([])
+
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index))
+      })
+    }, { rootMargin: '-42% 0px -48% 0px' })
+    stepRefs.current.forEach((element) => element && observer.observe(element))
+    return () => observer.disconnect()
+  }, [])
+
+  return <section className="section flow-section">
+    <div className="container flow-grid">
+      <div className="flow-intro">
+        <SectionTag>NUESTRA FORMA DE TRABAJAR</SectionTag>
+        <h2>De una pregunta de negocio a una <em>decisión clara.</em></h2>
+        <p>Partimos del reto, elegimos la metodología adecuada y transformamos los hallazgos en una recomendación concreta. Esto es lo que pasa en cada paso.</p>
+        <div className="flow-example">
+          <span>EJEMPLO ILUSTRATIVO</span>
+          <p>{flowExample}</p>
+          <div className="flow-example-progress" aria-hidden="true"><i style={{ width: `${((active + 1) / flowSteps.length) * 100}%` }} /></div>
+          <small>Paso {flowSteps[active].number} de {String(flowSteps.length).padStart(2, '0')} · {flowSteps[active].title}</small>
+        </div>
+        <ButtonLink to="/nosotros#contacto">Cuéntanos tu pregunta</ButtonLink>
+      </div>
+      <ol className="flow-steps">
+        {flowSteps.map((step, index) => <li className={`flow-step ${index === active ? 'is-active' : ''} ${index < active ? 'is-done' : ''}`} data-index={index} key={step.number} ref={(element) => { stepRefs.current[index] = element }}>
+          <div className="flow-step-head"><span className="flow-step-number">{step.number}</span><h3>{step.title}</h3></div>
+          <p className="flow-step-action">{step.action}</p>
+          <dl>
+            <div><dt>Lo que recibes</dt><dd>{step.result}</dd></div>
+            <div className="is-example"><dt>En el ejemplo</dt><dd>{step.example}</dd></div>
+          </dl>
+        </li>)}
+      </ol>
+    </div>
+  </section>
+}
+
 
 type ClientLogo = { id: string, name: string, src: string, viewBox: string, tone?: 'badge-teal' | 'badge-red' }
 
@@ -174,7 +255,7 @@ function ScrollReveals({ pathname }: { pathname: string }) {
     const selector = [
       '.hero-copy > *', '.hero-visual', '.about-hero-inner > *',
       '.intro-photo', '.intro-copy', '.section-heading', '.service-preview-card',
-      '.method-copy', '.process-step', '.clients-section h2', '.brand-marquee',
+      '.clients-head > *', '.brand-marquee',
       '.closing-inner', '.consumer-head > *', '.consumer-card', '.consumer-row', '.consumer-cta', '.page-hero-grid > *', '.services-intro', '.service-row',
       '.history-item', '.belief-heading', '.belief-story', '.founder-image', '.founder-copy', '.presence-heading', '.presence-layout > *',
       '.contact-copy', '.contact-form',
@@ -182,7 +263,7 @@ function ScrollReveals({ pathname }: { pathname: string }) {
     const targets = Array.from(document.querySelectorAll<HTMLElement>(selector))
     targets.forEach((element) => {
       const siblings = element.parentElement?.children
-      if (siblings && (element.matches('.hero-copy > *, .about-hero-inner > *, .service-preview-card, .consumer-card, .process-step, .history-item'))) {
+      if (siblings && (element.matches('.hero-copy > *, .about-hero-inner > *, .service-preview-card, .consumer-card, .history-item'))) {
         const index = Array.from(siblings).indexOf(element)
         element.style.setProperty('--reveal-delay', `${Math.min(index * 45, 160)}ms`)
       }
@@ -201,24 +282,15 @@ function ScrollReveals({ pathname }: { pathname: string }) {
   return null
 }
 
-const solidLogoMatrix = '0 0 0 0 .35  0 0 0 0 .43  0 0 0 0 .45  0 0 0 1 0'
-const tealBadgeMatrix = '0 .45 0 0 .18  0 .52 0 0 .22  0 .48 0 0 .25  0 0 0 1 0'
-const redBadgeMatrix = '.45 0 0 0 .18  .52 0 0 0 .22  .48 0 0 0 .25  0 0 0 1 0'
-
 function BrandMarquee({ brands, direction }: { brands: ClientLogo[], direction: 'left' | 'right' }) {
   return <div className={`brand-marquee brand-marquee-${direction}`} aria-label={brands.map(brand => brand.name).join(', ')}>
     <div className="brand-marquee-track">
       {[0, 1].map((copy) => <div className="brand-marquee-group" aria-hidden={copy === 1} key={copy}>
-        {brands.map((brand) => {
-          const filterId = `client-tone-${direction}-${copy}-${brand.id}`
-          const matrix = brand.tone === 'badge-teal' ? tealBadgeMatrix : brand.tone === 'badge-red' ? redBadgeMatrix : solidLogoMatrix
-          return <span className={`client-logo ${brand.tone ? 'is-badge' : ''}`} key={`${copy}-${brand.id}`}>
+        {brands.map((brand) => <span className={`client-logo ${brand.tone ? 'is-badge' : ''}`} key={`${copy}-${brand.id}`}>
             <svg viewBox={brand.viewBox} role="img" aria-label={brand.name} preserveAspectRatio="xMidYMid meet">
-              <defs><filter id={filterId} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values={matrix} />{!brand.tone && <feComponentTransfer><feFuncA type="gamma" amplitude="1" exponent=".35" offset="0" /></feComponentTransfer>}</filter></defs>
-              <image href={brand.src} width="2000" height="2000" filter={`url(#${filterId})`} />
+              <image href={brand.src} width="2000" height="2000" />
             </svg>
-          </span>
-        })}
+          </span>)}
       </div>)}
     </div>
   </div>
@@ -237,7 +309,7 @@ function PageLoadIntro() {
   return <div className="site-intro" aria-hidden="true">
     <div className="site-intro-content">
       <span className="site-intro-kicker">PERSONAS · INSIGHTS · OPORTUNIDADES</span>
-      <span className="site-intro-wordmark">CID<span>CONSULTORES</span></span>
+      <span className="site-intro-wordmark"><CidWordmark /></span>
       <span className="site-intro-line"><span /></span>
     </div>
   </div>
@@ -245,10 +317,7 @@ function PageLoadIntro() {
 
 function Brand() {
   return <Link to="/" className="brand" aria-label="CID Consultores, ir a inicio">
-    <span className="brand-mark">C<span className="brand-i">I</span>D<span className="brand-dot" /></span>
-    <span className="brand-sub">CONSULTORES</span>
-    <span className="brand-divider" />
-    <span className="brand-claim">PERSONAS<br />INSIGHTS<br />OPORTUNIDADES</span>
+    <CidWordmark />
   </Link>
 }
 
@@ -263,10 +332,11 @@ function Header() {
         <NavLink to="/" end>Inicio</NavLink>
         <NavLink to="/servicios">Servicios</NavLink>
         <NavLink to="/nosotros">Nosotros</NavLink>
+        <NavLink to="/prueba">Prueba</NavLink>
         <Link to="/nosotros#contacto" onClick={() => setOpen(false)}>Contacto</Link>
         <Link className="nav-mobile-cta" to="/nosotros#contacto">Hablar con un consultor <ArrowRight size={16} /></Link>
       </nav>
-      <Link className="button button-navy nav-cta" to="/nosotros#contacto">Hablar con un consultor <ArrowUpRight size={16} /></Link>
+      <ActionLink appearance="satellite" variant="navy" className="nav-cta" to="/nosotros#contacto">Hablar con un consultor</ActionLink>
       <button className="menu-toggle" type="button" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
     </div>
   </header>
@@ -286,7 +356,7 @@ function Footer() {
 function SectionTag({ children }: { children: string }) { return <span className="section-tag"><i />{children}</span> }
 
 function ButtonLink({ to, children, variant = 'teal' }: { to: string, children: React.ReactNode, variant?: 'teal' | 'outline' | 'light' }) {
-  return <Link className={`button button-${variant}`} to={to}>{children}<ArrowUpRight size={17} strokeWidth={1.7} /></Link>
+  return <ActionLink to={to} variant={variant}>{children}</ActionLink>
 }
 
 function ImagePanel({ src, alt, className = '' }: { src: string, alt: string, className?: string }) {
@@ -296,7 +366,7 @@ function ImagePanel({ src, alt, className = '' }: { src: string, alt: string, cl
 function ClosingCTA() {
   return <section className="closing-cta">
     <div className="closing-orbit orbit-one" /><div className="closing-orbit orbit-two" />
-    <div className="container closing-inner"><span className="mini-label">CONVERSEMOS</span><h2>Cada producto genera una percepción.<br /><em>Hagamos que trabaje a tu favor.</em></h2><ButtonLink to="/nosotros#contacto" variant="light">Cuéntanos sobre tu proyecto</ButtonLink></div>
+    <div className="container closing-inner"><span className="mini-label">CONVERSEMOS</span><h2>Cada producto genera una percepción.<br /><em>Hagamos que trabaje a tu favor.</em></h2><ActionLink to="/nosotros#contacto" variant="light" appearance="editorial">Cuéntanos sobre tu proyecto</ActionLink></div>
   </section>
 }
 
@@ -349,7 +419,7 @@ function HomePage() {
           <SectionTag>INVESTIGACIÓN QUE IMPULSA DECISIONES</SectionTag>
           <h1>Transformamos<br />percepción en<br /><em>estrategia.</em></h1>
           <p>Investigación de mercado, consumer insights y evaluación sensorial para convertir lo que las personas perciben, sienten y prefieren en decisiones de negocio.</p>
-          <div className="hero-actions"><ButtonLink to="/servicios">Conocer servicios</ButtonLink><ButtonLink to="/nosotros#contacto" variant="outline">Hablar con un consultor</ButtonLink></div>
+          <div className="hero-actions"><ActionLink appearance="roll" to="/servicios">Conocer servicios</ActionLink></div>
         </div>
         <div className="hero-visual"><img src={images.hero} alt="Investigadora evaluando una muestra aromática en una composición editorial" fetchPriority="high" /><div className="hero-visual-label label-top">CONSUMIDORES<br />PERCEPCIÓN<br />AROMAS<br />SABORES</div><div className="hero-visual-label label-bottom">EXPLORAR <span>→</span> MEDIR <span>→</span> ENTENDER <span>→</span> DECIDIR</div></div>
       </div>
@@ -357,8 +427,24 @@ function HomePage() {
     <section className="section intro-section"><div className="container intro-grid"><div className="intro-photo"><ImagePanel src={images.sensory} alt="Participantes evaluando muestras sensoriales" /><div className="photo-index">01 / EXPERTISE SENSORIAL</div></div><div className="intro-copy"><SectionTag>EXPERTISE SENSORIAL</SectionTag><h2>Entender al consumidor va más allá de preguntar si algo <em>le gusta.</em></h2><p>Combinamos investigación, ciencia sensorial y experiencia para entender qué atributos realmente impulsan la percepción y preferencia del consumidor.</p><Link className="text-link" to="/nosotros">Conoce a CID <ArrowUpRight size={18} /></Link></div></div></section>
     <ConsumerStudies variant="showcase" />
     <section className="section services-preview"><div className="container"><div className="section-heading"><SectionTag>NUESTROS SERVICIOS</SectionTag><h2>Soluciones diseñadas<br /><em>alrededor de cada reto.</em></h2></div><div className="service-preview-grid">{[services[1], services[2], services[4]].map((service) => <Link to="/servicios" className="service-preview-card" key={service.number}><div className="service-preview-image"><img src={service.image} alt={service.imageAlt} loading="lazy" /></div><div className="service-preview-content"><span>{service.number} / CAPACIDAD</span><ArrowUpRight size={21} strokeWidth={1.4} /><h3>{service.title}</h3><p>{service.short}</p></div></Link>)}</div><Link className="text-link preview-more" to="/servicios">Ver todos los servicios <ArrowUpRight size={18} /></Link></div></section>
-    <section className="section method-section"><div className="container method-grid"><div className="method-copy"><SectionTag>NUESTRA FORMA DE TRABAJAR</SectionTag><h2>De una pregunta de negocio a una <em>decisión clara.</em></h2><p>Partimos del reto, elegimos la metodología adecuada y transformamos hallazgos en recomendaciones concretas.</p><ImagePanel src={images.analysis} alt="Equipo analizando gráficos y resultados de muestras" className="method-photo" /></div><div className="process-list">{process.map(([n, title, desc]) => <div className="process-step" key={n}><span className="process-number">{n}</span><div><h3>{title}</h3><p>{desc}</p></div><ArrowDownRight size={21} strokeWidth={1.3} /></div>)}</div></div></section>
-    <section className="clients-section"><div className="container"><p>UNA TRAYECTORIA CON MARCAS DE DISTINTAS INDUSTRIAS</p><h2>Marcas que han confiado en CID</h2></div><div className="client-marquees"><BrandMarquee brands={clientRows[0]} direction="left" /><BrandMarquee brands={clientRows[1]} direction="right" /></div></section>
+    <DecisionFlow />
+    <section className="clients-section">
+      <div className="container clients-head">
+        <div>
+          <SectionTag>UNA TRAYECTORIA CON MARCAS DE DISTINTAS INDUSTRIAS</SectionTag>
+          <h2>Marcas que han <em>confiado en CID.</em></h2>
+        </div>
+        <div className="clients-proof">
+          <p>Desde fragancias y sabores hasta cuidado personal y hogar, hemos acompañado a equipos de marca a tomar decisiones con evidencia sensorial y del consumidor.</p>
+          <dl>
+            <div><dt>30+</dt><dd>años de experiencia</dd></div>
+            <div><dt>08</dt><dd>países en nuestra trayectoria</dd></div>
+            <div><dt>05</dt><dd>industrias atendidas</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div className="client-marquees"><BrandMarquee brands={clientRows[0]} direction="left" /><BrandMarquee brands={clientRows[1]} direction="right" /></div>
+    </section>
     <ClosingCTA />
   </>
 }
@@ -437,7 +523,7 @@ function ContactForm() {
       <label>¿Cómo prefieres que te contactemos?<span className="select-wrap"><select name="contacto" defaultValue="Email"><option>Email</option><option>Teléfono</option><option>WhatsApp</option></select><ChevronDown size={17} /></span></label>
     </div>
     <div className="form-trap" aria-hidden="true"><label>No llenar este campo<input name="web" tabIndex={-1} autoComplete="off" /></label></div>
-    <button className="button button-teal" type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Enviando...' : 'Enviar consulta'} <ArrowUpRight size={17} /></button>
+    <button className="button button-teal action-control action-glide" type="submit" disabled={status === 'sending'} aria-busy={status === 'sending'}><ActionContent>{status === 'sending' ? 'Enviando...' : 'Enviar consulta'}</ActionContent></button>
     {status === 'sent' && <p className="form-feedback" role="status">Gracias, recibimos tu consulta. Te contactaremos pronto.</p>}
     {status === 'error' && <p className="form-feedback is-error" role="alert">No pudimos enviar tu consulta. Intenta de nuevo o escríbenos a <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.</p>}
   </form>
@@ -445,7 +531,11 @@ function ContactForm() {
 
 function AboutPage() {
   const { hash } = useLocation()
-  useEffect(() => { if (hash === '#contacto') setTimeout(() => document.getElementById('contacto')?.scrollIntoView({ behavior: 'smooth' }), 80) }, [hash])
+  useEffect(() => {
+    if (hash !== '#contacto') return
+    const timer = window.setTimeout(() => { const target = document.getElementById('contacto'); if (target) scrollToElement(target) }, 100)
+    return () => window.clearTimeout(timer)
+  }, [hash])
   return <>
     <section className="page-hero about-hero"><div className="container about-hero-inner"><SectionTag>CID CONSULTORES</SectionTag><h1>Más de 30 años<br /><em>entendiendo percepción.</em></h1><p>CID nació en Ciudad de México con una especialización inusual: entender cómo las personas perciben aromas, sabores y productos, y convertir ese conocimiento en decisiones útiles para las marcas.</p><div className="about-hero-photo"><img src={images.consumers} alt="Grupo de consumidores conversando sobre productos" /></div></div></section>
     <section className="section history-section"><div className="container"><div className="section-heading"><SectionTag>UNA HISTORIA DE ESPECIALIZACIÓN</SectionTag><h2>Experiencia que evoluciona<br /><em>con cada pregunta.</em></h2></div><div className="history-grid">{history.map(([period, text], i) => <div className="history-item" key={period}><span>{String(i + 1).padStart(2, '0')}</span><h3>{period}</h3><p>{text}</p></div>)}</div></div></section>
@@ -486,8 +576,10 @@ function AnimatedPages() {
   }, [phase])
 
   useLayoutEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    scrollToTop()
   }, [displayLocation.pathname])
+
+
 
   return <>
     <ScrollReveals pathname={displayLocation.pathname} />
@@ -502,5 +594,7 @@ function AnimatedPages() {
 }
 
 export default function App() {
+  const location = useLocation()
+  if (location.pathname === '/prueba') return <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#f7f5ef' }} />}><BrandLab /></Suspense>
   return <><PageLoadIntro /><Header /><AnimatedPages /><Footer /></>
 }

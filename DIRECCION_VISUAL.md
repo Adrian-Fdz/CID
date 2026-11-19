@@ -21,4 +21,6 @@ Primera propuesta de imágenes para revisión. Cada pieza es horizontal, indepen
 
 Las imágenes no contienen texto ni logos para conservar flexibilidad responsive y accesibilidad. Son conceptos visuales generados para el proyecto; no representan personal, instalaciones ni estudios documentados de CID. La sección del fundador requiere una fotografía auténtica de José Luis si se decide mostrar su retrato.
 
+Excepción: `cid-preparacion-muestras.png` adapta la foto aportada por el usuario para la sección «Proyectos a medida». El archivo `cid-preparacion-muestras-original.png` conserva la foto recibida. La versión de la web mejora luz y nitidez y amplía el entorno lateral, por lo que no debe tratarse como un registro fotográfico inalterado.
+
 Los archivos PNG se conservan como originales; las versiones WebP son las que carga el sitio.
