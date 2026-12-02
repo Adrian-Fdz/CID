@@ -37,7 +37,7 @@ function pointer(event: PointerEvent<HTMLElement>) {
   event.currentTarget.style.setProperty('--dy', `${(y - .5) * 24}px`)
 }
 
-export default function BrandExperiments() {
+export default function BrandExperiments({ embedded = false }: { embedded?: boolean }) {
   const root = useRef<HTMLDivElement>(null)
   const journey = useRef<HTMLDivElement>(null)
   const [orbitActive, setOrbitActive] = useState<number | null>(null)
@@ -74,7 +74,7 @@ export default function BrandExperiments() {
   }
 
   return <div className="brand-experiments" ref={root}>
-    <nav className="bx-nav"><Link to="/" aria-label="Volver a CID"><CidWordmark /></Link><span>Pruebas de marcas</span><Link to="/">Volver al sitio <ArrowUpRight size={16} /></Link></nav>
+    {!embedded && <nav className="bx-nav"><Link to="/" aria-label="Volver a CID"><CidWordmark /></Link><span>Pruebas de marcas</span><Link to="/">Volver al sitio <ArrowUpRight size={16} /></Link></nav>}
     <main className="bx-main">
       <section className="bx-option bx-constellation" id="constelacion"><div className="bx-wrap"><div className="bx-label"><h2>Constelación</h2><p>Una red viva. Cada marca encuentra su lugar.</p></div><div className="bx-center-heading bx-reveal"><p>Marcas que han confiado en CID</p><h3>La confianza<br /><em>nos conecta.</em></h3></div><div className="bx-orbit-scene" onPointerMove={pointer}><div className="bx-orbit-parallax"><div className="bx-orbit-line" /><div className="bx-orbit-line inner" /><div className="bx-orbit-center"><span>CID</span><p aria-live="polite">{orbitActive === null ? 'En buena compañía.' : brands[orbitActive].name}</p></div><div className="bx-orbit-rotation">{brands.map((brand, index) => { const angle = index * Math.PI * 2 / brands.length; return <div className="bx-satellite" key={brand.name} style={{ left: `${50 + Math.cos(angle) * 39}%`, top: `${50 + Math.sin(angle) * 37}%` } as CSSProperties}><button type="button" className={orbitActive === index ? 'is-active' : ''} aria-label={`Explorar ${brand.name} en la constelación`} onPointerEnter={() => setOrbitActive(index)} onPointerLeave={() => setOrbitActive(null)} onFocus={() => setOrbitActive(index)} onBlur={() => setOrbitActive(null)} onClick={() => setOrbitActive(index)}><Logo brand={brand} /><span>{brand.name}</span></button></div> })}</div></div></div><p className="bx-instruction">Acércate a una marca. El movimiento se detiene para explorarla.</p></div></section>
 

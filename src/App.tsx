@@ -22,6 +22,7 @@ import client12 from './assets/client-logos/client-12.png'
 import saborRedLogo from './assets/client-logos/sabor-2026-red.png'
 
 const BrandLab = lazy(() => import('./BrandExperiments'))
+const AromaticHero = lazy(() => import('./aromatic/AromaticHero'))
 
 const services = [
   {
@@ -593,8 +594,23 @@ function AnimatedPages() {
   </>
 }
 
+// Página de pruebas: header flotante sobre el hero aromático, que recupera su fondo al hacer scroll.
+function PruebaPage() {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+  return <div className={`prueba-page ${scrolled ? 'is-scrolled' : ''}`}>
+    <Header />
+    <Suspense fallback={<div style={{ minHeight: 'clamp(680px, 100svh, 900px)', background: '#f9f6ef' }} />}><AromaticHero /><BrandLab embedded /></Suspense>
+  </div>
+}
+
 export default function App() {
   const location = useLocation()
-  if (location.pathname === '/prueba') return <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#f7f5ef' }} />}><BrandLab /></Suspense>
+  if (location.pathname === '/prueba') return <PruebaPage />
   return <><PageLoadIntro /><Header /><AnimatedPages /><Footer /></>
 }

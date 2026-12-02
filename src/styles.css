@@ -422,3 +422,16 @@ p{line-height:1.75;color:#617086}
   .clients-proof dt{font-size:32px}
   .clients-proof dl>div+div{padding-left:12px}
 }
+
+/* Prueba: header flotante sobre el hero y navegación en burbuja con el verde institucional */
+.prueba-page .site-header{position:fixed;top:0;left:0;right:0;background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;transition:background .35s,border-color .35s,backdrop-filter .35s}
+.prueba-page.is-scrolled .site-header{background:rgba(247,244,238,.86);border-bottom-color:rgba(11,30,61,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.prueba-page .aroma-hero{min-height:clamp(680px,100svh,900px);padding-top:88px}
+@media(min-width:801px){
+  .prueba-page .nav-links{gap:4px;padding:5px;border-radius:999px;background:#0f7b6c;box-shadow:0 12px 28px rgba(15,123,108,.22)}
+  .prueba-page .nav-links>a:not(.nav-mobile-cta){padding:9px 18px;border-radius:999px;color:#e6f3f0;transition:background .25s,color .25s}
+  .prueba-page .nav-links>a:not(.nav-mobile-cta):after{display:none}
+  .prueba-page .nav-links>a:not(.nav-mobile-cta):hover{background:rgba(255,255,255,.14);color:#fff}
+  .prueba-page .nav-links>a.active{background:#f7f4ee;color:#0b1e3d}
+}
+@media(max-width:800px){.prueba-page .aroma-hero{min-height:0;padding-top:74px}}
