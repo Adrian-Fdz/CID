@@ -1,12 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
-@import "@fontsource/inter/latin-700.css";
-@import "@fontsource/source-serif-4/latin-400.css";
-@import "@fontsource/source-serif-4/latin-500.css";
-@import "@fontsource/source-serif-4/latin-600.css";
-@import "@fontsource/source-serif-4/latin-400-italic.css";
 
 :root{font-family:Inter,Arial,sans-serif;color:#0b1e3d;background:#f7f4ee;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
 *{box-sizing:border-box}
@@ -426,9 +418,12 @@ p{line-height:1.75;color:#617086}
 /* Header del sitio: abierto sin fondo al entrar, compacto tras unos segundos y abierto con fondo al pasar el cursor.
    En /prueba flota sobre el hero (position:fixed); en el resto de páginas se queda sticky. */
 .site-shell .site-header{background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;transition:background .35s,border-color .35s,backdrop-filter .35s}
-.prueba-page .site-header{position:fixed;top:0;left:0;right:0}
+/* El header flota sobre el contenido en todas las paginas; Inicio y Prueba lo dejan sobre el hero y el resto reserva su altura. */
+.site-shell .site-header{position:fixed;top:0;left:0;right:0}
+.page-stage{padding-top:89px}
+.page-stage[data-route="/"]{padding-top:0}
 @media(max-width:800px){.site-shell.is-scrolled .site-header{background:rgba(247,244,238,.86);border-bottom-color:rgba(11,30,61,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}}
-.prueba-page .aroma-hero{min-height:clamp(680px,100svh,900px);padding-top:88px}
+.aroma-hero{min-height:clamp(680px,100svh,900px);padding-top:89px}
 @media(min-width:801px){
   /* Header en tres estados: abierto sin fondo al entrar, compacto tras unos segundos y abierto con fondo al pasar el cursor. */
   .site-shell{--island-ease:cubic-bezier(.34,1.36,.4,1);--soft-ease:cubic-bezier(.22,1,.36,1)}
@@ -450,16 +445,16 @@ p{line-height:1.75;color:#617086}
   .site-shell .nav-links>a:not(.nav-mobile-cta)::before{content:"";position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:999px;background:rgba(11,30,61,.34);transform:translate(-50%,-50%);opacity:0;filter:drop-shadow(0 0 3px rgba(247,244,238,.95));transition:width .5s var(--island-ease),background .35s,box-shadow .35s,opacity .25s}
   .site-shell .nav-links>a.active:not(.nav-mobile-cta){background:rgba(15,123,108,.12);color:#0f7b6c;font-weight:600}
   /* Con el cursor encima: burbuja verde institucional detras de las opciones. */
-  .site-shell.is-hover .nav-links{background:#0f7b6c;box-shadow:0 14px 32px rgba(15,123,108,.26)}
-  .site-shell.is-hover .nav-links>a:not(.nav-mobile-cta){color:#e6f3f0}
-  .site-shell.is-hover .nav-links>a.active:not(.nav-mobile-cta){background:#f7f4ee;color:#0b1e3d}
-  .site-shell.is-hover .nav-links>a:not(.nav-mobile-cta):not(.active):hover,.site-shell.is-hover .nav-links>a:not(.nav-mobile-cta):not(.active):focus-visible{background:rgba(255,255,255,.16);color:#fff}
+  .site-shell.is-hover .nav-links{background:rgba(255,254,250,.94);box-shadow:0 0 0 1px rgba(11,30,61,.06),0 14px 32px rgba(11,30,61,.10)}
+  .site-shell.is-hover .nav-links>a:not(.nav-mobile-cta){color:#0b1e3d}
+  .site-shell.is-hover .nav-links>a.active:not(.nav-mobile-cta){background:rgba(15,123,108,.12);color:#0f7b6c}
+  .site-shell.is-hover .nav-links>a:not(.nav-mobile-cta):not(.active):hover,.site-shell.is-hover .nav-links>a:not(.nav-mobile-cta):not(.active):focus-visible{background:rgba(11,30,61,.06);color:#0b1e3d}
   /* Compacto: cinco puntos y la pagina actual iluminada en dorado. */
   .site-shell.is-compact .nav-links{gap:12px;padding:5px 16px;background:rgba(247,244,238,.84);box-shadow:0 4px 14px rgba(11,30,61,.1),inset 0 0 0 1px rgba(11,30,61,.06);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   .site-shell.is-compact .nav-links>a:not(.nav-mobile-cta){max-width:8px;padding:0;color:transparent;line-height:18px;background:transparent}
   .site-shell.is-compact .nav-links>a:not(.nav-mobile-cta)::before{opacity:1}
   .site-shell.is-compact .nav-links>a.active:not(.nav-mobile-cta){max-width:22px}
-  .site-shell.is-compact .nav-links>a.active:not(.nav-mobile-cta)::before{width:22px;background:#c9933a;box-shadow:0 0 8px 2px rgba(201,147,58,.6),0 0 20px 6px rgba(201,147,58,.28)}
+  .site-shell.is-compact .nav-links>a.active:not(.nav-mobile-cta)::before{width:22px;background:#12a08c;box-shadow:0 0 8px 2px rgba(18,160,140,.6),0 0 20px 6px rgba(18,160,140,.28)}
 
   /* Boton: se recoge hasta quedar solo el circulo con la flecha, que respira suavemente. */
   .site-shell .nav-cta.action-control{transition:gap .55s var(--island-ease),filter .35s,transform .55s var(--soft-ease)}
@@ -474,4 +469,4 @@ p{line-height:1.75;color:#617086}
   .site-shell .site-header .brand,.site-shell .site-header .brand .cid-lockup,.site-shell .nav-links,.site-shell .nav-links>a,.site-shell .nav-links>a::before,.site-shell .nav-cta .action-body,.site-shell .nav-cta.action-control,.site-shell .site-header{transition:none}
   .site-shell.is-compact .nav-cta .action-orbit{animation:none;box-shadow:0 0 0 2px rgba(247,244,238,.92)}
 }
-@media(max-width:800px){.prueba-page .aroma-hero{min-height:0;padding-top:74px}}
+@media(max-width:800px){.aroma-hero{min-height:0;padding-top:75px}.page-stage{padding-top:75px}}

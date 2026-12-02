@@ -5,6 +5,7 @@ import { images } from './assets'
 import { CONTACT } from './contact'
 import CidWordmark from './CidWordmark'
 import { ActionLink, ActionContent } from './ActionControls'
+import AromaticHero from './aromatic/AromaticHero'
 import { scrollToElement, scrollToTop } from './SmoothScroll'
 import americasMap from './americas-map.svg'
 import client01 from './assets/client-logos/client-01.png'
@@ -22,7 +23,6 @@ import client12 from './assets/client-logos/client-12.png'
 import saborRedLogo from './assets/client-logos/sabor-2026-red.png'
 
 const BrandLab = lazy(() => import('./BrandExperiments'))
-const AromaticHero = lazy(() => import('./aromatic/AromaticHero'))
 
 const services = [
   {
@@ -419,17 +419,7 @@ function ConsumerStudies({ variant }: { variant: 'showcase' | 'detail' }) {
 
 function HomePage() {
   return <>
-    <section className="home-hero">
-      <div className="container hero-grid">
-        <div className="hero-copy">
-          <SectionTag>INVESTIGACIÓN QUE IMPULSA DECISIONES</SectionTag>
-          <h1>Transformamos<br />percepción en<br /><em>estrategia.</em></h1>
-          <p>Investigación de mercado, consumer insights y evaluación sensorial para convertir lo que las personas perciben, sienten y prefieren en decisiones de negocio.</p>
-          <div className="hero-actions"><ActionLink appearance="roll" to="/servicios">Conocer servicios</ActionLink></div>
-        </div>
-        <div className="hero-visual"><img src={images.hero} alt="Investigadora evaluando una muestra aromática en una composición editorial" fetchPriority="high" /><div className="hero-visual-label label-top">CONSUMIDORES<br />PERCEPCIÓN<br />AROMAS<br />SABORES</div><div className="hero-visual-label label-bottom">EXPLORAR <span>→</span> MEDIR <span>→</span> ENTENDER <span>→</span> DECIDIR</div></div>
-      </div>
-    </section>
+    <AromaticHero />
     <section className="section intro-section"><div className="container intro-grid"><div className="intro-photo"><ImagePanel src={images.sensory} alt="Participantes evaluando muestras sensoriales" /><div className="photo-index">01 / EXPERTISE SENSORIAL</div></div><div className="intro-copy"><SectionTag>EXPERTISE SENSORIAL</SectionTag><h2>Entender al consumidor va más allá de preguntar si algo <em>le gusta.</em></h2><p>Combinamos investigación, ciencia sensorial y experiencia para entender qué atributos realmente impulsan la percepción y preferencia del consumidor.</p><Link className="text-link" to="/nosotros">Conoce a CID <ArrowUpRight size={18} /></Link></div></div></section>
     <ConsumerStudies variant="showcase" />
     <section className="section services-preview"><div className="container"><div className="section-heading"><SectionTag>NUESTROS SERVICIOS</SectionTag><h2>Soluciones diseñadas<br /><em>alrededor de cada reto.</em></h2></div><div className="service-preview-grid">{[services[1], services[2], services[4]].map((service) => <Link to="/servicios" className="service-preview-card" key={service.number}><div className="service-preview-image"><img src={service.image} alt={service.imageAlt} loading="lazy" /></div><div className="service-preview-content"><span>{service.number} / CAPACIDAD</span><ArrowUpRight size={21} strokeWidth={1.4} /><h3>{service.title}</h3><p>{service.short}</p></div></Link>)}</div><Link className="text-link preview-more" to="/servicios">Ver todos los servicios <ArrowUpRight size={18} /></Link></div></section>
@@ -589,7 +579,7 @@ function AnimatedPages() {
 
   return <>
     <ScrollReveals pathname={displayLocation.pathname} />
-    <main className={`page-stage ${phase === 'idle' ? '' : `is-${phase}`}`}>
+    <main className={`page-stage ${phase === 'idle' ? '' : `is-${phase}`}`} data-route={displayLocation.pathname}>
       <Routes location={displayLocation}>
         <Route path="/" element={<HomePage />} />
         <Route path="/servicios" element={<ServicesPage />} />
@@ -657,7 +647,7 @@ export default function App() {
     {!prueba && <PageLoadIntro onActiveChange={setIntroActive} />}
     <Header />
     {prueba
-      ? <Suspense fallback={<div style={{ minHeight: 'clamp(680px, 100svh, 900px)', background: '#f9f6ef' }} />}><AromaticHero /><BrandLab embedded /></Suspense>
+      ? <><AromaticHero /><Suspense fallback={null}><BrandLab embedded /></Suspense></>
       : <><AnimatedPages /><Footer /></>}
   </div>
 }

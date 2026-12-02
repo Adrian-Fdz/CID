@@ -1,24 +1,8 @@
+import { LightTrails } from './LightTrails'
+import { program } from './glProgram'
 import botanicalUrl from './botanica.webp'
 import textileUrl from './satin.webp'
 import { botanicalFragment, botanicalVertex, pollenFragment, pollenVertex, silkFragment, silkVertex } from './shaders'
-
-function program(gl: WebGLRenderingContext, vertex: string, fragment: string) {
-  const result = gl.createProgram()
-  if (!result) return null
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type)
-    if (!shader) { gl.deleteProgram(result); return null }
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(result, shader)
-    gl.deleteShader(shader)
-  }
-  gl.bindAttribLocation(result, 0, 'position')
-  gl.linkProgram(result)
-  if (gl.getProgramParameter(result, gl.LINK_STATUS)) return result
-  gl.deleteProgram(result)
-  return null
-}
 
 function grid(gl: WebGLRenderingContext, columns: number, rows: number) {
   const vertices = gl.createBuffer()
@@ -54,7 +38,7 @@ function grid(gl: WebGLRenderingContext, columns: number, rows: number) {
 const botanicals = [
   { tile: 2, x: .635, y: .77, z: -.33, size: .12, angle: -.38, blur: .025, opacity: .62 },
   { tile: 1, x: .448, y: .477, z: .025, size: .116, angle: -.50, blur: .007, opacity: .94 },
-  { tile: 0, x: .685, y: .552, z: .07, size: .155, angle: .22, blur: .002, opacity: .98 },
+  { tile: 0, x: .685, y: .607, z: .07, size: .155, angle: .22, blur: .002, opacity: .98 },
   { tile: 3, x: .901, y: .373, z: .21, size: .087, angle: .42, blur: .012, opacity: .84 },
   { tile: 2, x: .529, y: .167, z: .27, size: .095, angle: .14, blur: .017, opacity: .67 },
   { tile: 2, x: .977, y: .075, z: .63, size: .226, angle: -1.59, blur: .047, opacity: .37 },
@@ -115,6 +99,8 @@ function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
     pollenScale: gl.getUniformLocation(pollen, 'pixelScale'),
   }
 
+  const trails = LightTrails(gl)
+
   function drawBotanical(index: number, time: number) {
     if (!gl) return
     const p = botanicals[index]
@@ -154,8 +140,10 @@ function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
       gl.drawArrays(gl.POINTS, 0, moteCount)
       gl.depthMask(true)
       for (let i = 3; i < botanicals.length; i++) drawBotanical(i, time)
+      trails?.draw(time, canvas.width / Math.max(1, canvas.clientWidth))
     },
     dispose() {
+      trails?.dispose()
       sheet.dispose(); quad.dispose()
       disposeMaterials()
     },
