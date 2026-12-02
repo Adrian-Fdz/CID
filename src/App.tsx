@@ -594,16 +594,52 @@ function AnimatedPages() {
   </>
 }
 
-// Página de pruebas: header flotante sobre el hero aromático, que recupera su fondo al hacer scroll.
+// Tiempos del header de /prueba. PageLoadIntro (2.5 s) no se muestra aqui; si esta pagina pasa al sitio con
+// intro, INTRO_MS debe ser 2500 para que el header siga completo unos segundos despues de que termine.
+const INTRO_MS = 0
+const HEADER_VISIBLE_MS = 3000
+const HEADER_LEAVE_MS = 450
+
+// Pagina de pruebas: el header entra completo y sin fondo, se compacta solo y se reabre con el cursor.
 function PruebaPage() {
+  const [settled, setSettled] = useState(false)
+  const [hover, setHover] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(true), INTRO_MS + HEADER_VISIBLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 24)
     update()
     window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
   }, [])
-  return <div className={`prueba-page ${scrolled ? 'is-scrolled' : ''}`}>
+
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('.prueba-page .site-header')
+    if (!header) return
+    let leave = 0
+    const enter = () => { window.clearTimeout(leave); setHover(true) }
+    const out = () => { window.clearTimeout(leave); leave = window.setTimeout(() => setHover(false), HEADER_LEAVE_MS) }
+    const focusOut = (event: FocusEvent) => { if (!(event.relatedTarget instanceof Node && header.contains(event.relatedTarget))) out() }
+    header.addEventListener('pointerenter', enter)
+    header.addEventListener('pointerleave', out)
+    header.addEventListener('focusin', enter)
+    header.addEventListener('focusout', focusOut)
+    return () => {
+      window.clearTimeout(leave)
+      header.removeEventListener('pointerenter', enter)
+      header.removeEventListener('pointerleave', out)
+      header.removeEventListener('focusin', enter)
+      header.removeEventListener('focusout', focusOut)
+    }
+  }, [])
+
+  const compact = settled && !hover
+  return <div className={`prueba-page ${scrolled ? 'is-scrolled' : ''} ${hover ? 'is-hover' : ''} ${compact ? 'is-compact' : ''}`}>
     <Header />
     <Suspense fallback={<div style={{ minHeight: 'clamp(680px, 100svh, 900px)', background: '#f9f6ef' }} />}><AromaticHero /><BrandLab embedded /></Suspense>
   </div>

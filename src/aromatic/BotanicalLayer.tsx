@@ -1,13 +1,12 @@
 import type { CSSProperties } from 'react'
 import sprig from '../assets/botanicals/azahar-rama.webp'
-import macro from '../assets/botanicals/azahar-macro.webp'
 
 // Elementos botánicos fotorrealistas (WebP con transparencia) repartidos en tres planos:
 // fondo difuso, plano medio nítido y primer plano desenfocado. La profundidad controla
 // el parallax, el desenfoque y la amplitud de la flotación.
 
 type Piece = {
-  src: 'sprig' | 'macro'
+  src: 'sprig'
   x: number
   y: number
   width: number
@@ -29,11 +28,11 @@ const pieces: Piece[] = [
   { src: 'sprig', x: 89, y: 33, width: 210, depth: 0.7, rotate: 12, delay: 0, plane: 'mid', mobile: true },
   { src: 'sprig', x: 48, y: 80, width: 150, depth: 0.85, rotate: -48, flip: true, delay: 3, plane: 'mid' },
   // Primer plano, grande y desenfocado
-  { src: 'macro', x: 86, y: 96, width: 430, depth: 1.8, rotate: -8, blur: 7, delay: 1.2, plane: 'front', mobile: true },
+  { src: 'sprig', x: 84, y: 98, width: 380, depth: 1.8, rotate: -150, blur: 7, delay: 1.2, plane: 'front', mobile: true },
   { src: 'sprig', x: 101, y: 64, width: 300, depth: 1.5, rotate: 115, blur: 4.5, delay: 4.4, plane: 'front' },
 ]
 
-const sources = { sprig, macro }
+const sources = { sprig }
 
 export default function BotanicalLayer({ planes }: { planes: Piece['plane'][] }) {
   return <div className="aroma-layer aroma-botanicals" aria-hidden="true">

@@ -4,8 +4,8 @@
 // - Trayectoria y corrientes de aire con ruido simplex 3D (movimiento orgánico, sin periodicidad).
 // - Torsión variable, abombado y pliegues transversales que viajan a lo largo de la tela.
 // - Normales calculadas sobre la superficie final, para que la luz siga cada pliegue.
-// - Sombreado de tela: difusa con luz envolvente, brillo anisotrópico Kajiya-Kay en dos lóbulos,
-//   brillo rasante (sheen) y translucidez tipo organza que aumenta en los pliegues.
+// - Superficie: campo de pliegues satinados con relieve (inspirado en Silk de React Bits) sobre la malla,
+//   sombreado de alto contraste, brillo Kajiya-Kay, grano fino y translucidez tipo organza.
 // - En el extremo final la tela se deshilacha en volutas, como un aroma que se dispersa.
 
 // Ruido simplex 3D de Ian McEwan y Stefan Gustavson (Ashima Arts / webgl-noise, licencia MIT).
@@ -71,8 +71,8 @@ const flowChunk = /* glsl */ `
   vec3 flowCenter(float u, float t, float phase, float base, float amp, float depth) {
     float x = mix(-0.3, 1.18, u);
     float rise = smoothstep(0.0, 1.0, u);
-    float a = amp * uIntensity;
-    float y = base + mix(-0.4, 0.32, rise)
+    float a = amp * uIntensity * 1.25;
+    float y = base + mix(-0.24, 0.12, rise)
       + a * (1.5 * snoise(vec3(u * 1.15 + phase, t * 0.045, phase * 0.37))
            + 0.5 * snoise(vec3(u * 2.9 - t * 0.035, phase + 3.1, 1.7)));
     float z = depth + 1.5 * snoise(vec3(u * 1.05 + 3.0, t * 0.04 + phase, 0.5));
@@ -165,53 +165,69 @@ export const ribbonFragment = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), s.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), s.x), s.y);
   }
 
+  // Campo de pliegues satinados (técnica inspirada en Silk de React Bits): ondas sobre una coordenada
+  // deformada que producen crestas y valles largos, orientados a lo largo de la tela.
+  float satinField(vec2 q, float t) {
+    q.y += 0.05 * sin(6.5 * q.x - t * 0.5 + uPhase);
+    float folds = q.y * 1.7 + 0.32 * q.x + 0.85 * cos(2.2 * q.x + 3.4 * q.y + uPhase);
+    return 0.5 + 0.5 * sin(3.0 * (folds + 0.025 * t) + 0.35 * sin(8.0 * (q.y + 0.22 * q.x - 0.07 * t)));
+  }
+
   void main() {
     vec3 view = normalize(vView);
     vec3 n = normalize(vNormal);
     if (dot(n, view) < 0.0) n = -n;
-    float facing = clamp(dot(n, view), 0.0, 1.0);
-    float grazing = 1.0 - facing;
+    vec3 tangent = normalize(vTangent - n * dot(vTangent, n));
+    vec3 bitangent = cross(n, tangent);
+    float grazing = 1.0 - clamp(dot(n, view), 0.0, 1.0);
+
+    // Relieve de los pliegues: normal a partir de diferencias finitas del campo, sobre la normal de la malla.
+    float t = uTime;
+    vec2 q = vec2(vUv.x * 4.0, (vUv.y - 0.5) * 1.3);
+    float h = satinField(q, t);
+    float hx = satinField(q + vec2(0.004, 0.0), t) - h;
+    float hy = satinField(q + vec2(0.0, 0.004), t) - h;
+    vec3 bump = normalize(vec3(-hx * 32.0, -hy * 32.0, 1.0));
+    vec3 sn = normalize(tangent * bump.x + bitangent * bump.y + n * bump.z);
 
     vec3 key = normalize(vec3(-0.5, 0.75, 0.6));
-    vec3 fill = normalize(vec3(0.75, -0.2, 0.6));
-    float diffuse = clamp((dot(n, key) + 0.45) / 1.45, 0.0, 1.0);
-    float fillLight = clamp((dot(n, fill) + 0.3) / 1.3, 0.0, 1.0);
+    float relief = clamp((dot(sn, key) + 0.35) / 1.35, 0.0, 1.0);
 
-    // Kajiya-Kay en dos lóbulos: uno nítido y blanco, otro desplazado, amplio y champagne.
-    vec3 tangent = normalize(vTangent);
+    // Brillo satinado: Kajiya-Kay sobre la fibra más un brillo especular en las crestas de los pliegues.
     vec3 halfway = normalize(key + view);
     float th = dot(tangent, halfway);
-    float lobeA = pow(sqrt(max(0.0, 1.0 - th * th)), 110.0);
-    vec3 shifted = normalize(tangent + n * 0.3);
-    float th2 = dot(shifted, halfway);
-    float lobeB = pow(sqrt(max(0.0, 1.0 - th2 * th2)), 16.0);
+    float fiber = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0);
+    float gloss = pow(max(dot(sn, halfway), 0.0), 40.0);
+    float crest = smoothstep(0.72, 0.98, h);
+    float fold = smoothstep(0.2, 0.9, h);
 
     float gradient = smoothstep(0.05, 0.95, vUv.x + 0.08 * (vUv.y - 0.5));
     vec3 base = mix(uColorBase, uColorTip, gradient);
-    vec3 shade = base * vec3(0.42, 0.5, 0.46);
-    vec3 color = mix(shade, base, diffuse) + base * 0.1 * fillLight;
-    color += uSheen * lobeA * 0.95 * (0.35 + 0.65 * diffuse);
-    color += mix(uSheen, vec3(0.93, 0.84, 0.62), 0.6) * lobeB * 0.28;
-    // Brillo rasante: el borde de cada pliegue se aclara y se suaviza.
-    color = mix(color, mix(base, uSheen, 0.45), pow(grazing, 4.0) * 0.5);
+    vec3 shadowColor = base * vec3(0.52, 0.6, 0.56);
+    vec3 bodyColor = min(base * 1.12, vec3(1.0));
+    vec3 color = mix(shadowColor, bodyColor, fold) * mix(0.82, 1.08, relief);
+    color = mix(color, uSheen, clamp(crest * 0.75 + gloss * 0.5 + fiber * 0.35, 0.0, 0.92));
+    color = mix(color, mix(base, uSheen, 0.5), pow(grazing, 4.0) * 0.4);
 
-    // Organza: casi transparente de frente, más densa en pliegues, sombras y ángulos rasantes.
-    float alpha = 0.32 + 0.4 * pow(grazing, 3.0) + 0.3 * lobeA + 0.22 * (1.0 - diffuse);
+    // Grano fino de tela.
+    float grain = hash(gl_FragCoord.xy + fract(t) * 13.0) - 0.5;
+    color += grain * 0.025;
 
+    // Organza: los valles dejan ver el fondo; las crestas y los pliegues rasantes son más densos.
+    float alpha = 0.16 + 0.38 * fold + 0.25 * crest + 0.3 * pow(grazing, 3.0);
+
+    // Bordes difuminados: la tela se desvanece hacia sus orillas en lugar de cortarse.
     float edge = min(vUv.y, 1.0 - vUv.y);
-    float hem = (1.0 - smoothstep(0.0, 0.025, edge)) * smoothstep(0.0, 0.006, edge);
-    color = mix(color, shade, hem * 0.25);
-    alpha = alpha * smoothstep(0.0, 0.12, edge) + hem * 0.1;
+    alpha *= smoothstep(0.0, 0.24, edge);
 
     // Dispersión: hacia el final la tela se deshilacha en volutas que se mueven con el aire.
-    float wisp = vnoise(vec2(vUv.x * 4.0 - uTime * 0.05, vUv.y * 2.5 + uPhase * 3.0)) * 0.7
-               + vnoise(vec2(vUv.x * 9.0 - uTime * 0.08, vUv.y * 5.0 + uPhase)) * 0.3;
-    float dissolve = smoothstep(0.7, 1.0, vUv.x);
+    float wisp = vnoise(vec2(vUv.x * 4.0 - t * 0.05, vUv.y * 2.5 + uPhase * 3.0)) * 0.7
+               + vnoise(vec2(vUv.x * 9.0 - t * 0.08, vUv.y * 5.0 + uPhase)) * 0.3;
+    float dissolve = smoothstep(0.66, 1.0, vUv.x);
     alpha *= mix(1.0, smoothstep(dissolve * 0.9 - 0.05, dissolve * 0.9 + 0.3, wisp), dissolve);
-    alpha *= smoothstep(0.0, 0.14, vUv.x);
+    alpha *= smoothstep(0.0, 0.16, vUv.x);
     alpha *= uOpacity;
 
-    // Profundidad atmosférica: las telas lejanas se aclaran y pierden presencia.
     float near = smoothstep(-3.4, 1.6, vDepth);
     color = mix(uBackground, color, 0.55 + 0.45 * near);
     alpha *= 0.5 + 0.5 * near;
@@ -219,7 +235,7 @@ export const ribbonFragment = /* glsl */ `
     float sx = gl_FragCoord.x / uResolution.x;
     alpha *= mix(1.0 - uRightFocus, 1.0, smoothstep(0.18, 0.62, sx));
 
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.9));
+    gl_FragColor = vec4(clamp(color, 0.0, 1.0), clamp(alpha, 0.0, 0.88));
   }
 `
 
