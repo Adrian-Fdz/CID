@@ -71,3 +71,124 @@
     mask-image: linear-gradient(90deg, transparent 7%, #000 40%);
   }
 }
+
+/* Prueba gives the portrait artwork its own row and lets it rise beside the copy. */
+@media (max-width: 560px), (max-width: 1100px) and (orientation: portrait) {
+  .prueba-page .aroma-hero {
+    --prueba-gutter: clamp(28px, 5.9vw, 64px);
+    display: grid;
+    grid-template-rows: auto minmax(clamp(310px, 45vw, 560px), 1fr);
+    align-items: start;
+    min-height: 100svh;
+    padding-bottom: 0;
+  }
+
+  .prueba-page .aroma-hero-inner {
+    grid-row: 1;
+    width: calc(100% - 2 * var(--prueba-gutter));
+  }
+
+  .prueba-page .hero-copy {
+    display: block;
+    padding: clamp(42px, 7vw, 88px) 0 0;
+  }
+
+  .prueba-page .hero-copy > .section-tag {
+    gap: clamp(12px, 3.5vw, 18px);
+    font-size: 11px;
+    letter-spacing: .23em;
+  }
+
+  .prueba-page .hero-copy h1 {
+    font-size: clamp(66px, 9vw, 93px);
+    line-height: .98;
+    margin: 30px 0 24px;
+  }
+
+  .prueba-page .hero-copy p {
+    max-width: 35ch;
+    margin: 0 0 24px;
+    font-size: clamp(17px, 2.3vw, 22px);
+    line-height: 1.4;
+  }
+
+  .prueba-page .hero-actions .action-roll {
+    width: fit-content;
+    min-width: 212px;
+    min-height: 52px;
+    height: 52px;
+    justify-content: center;
+    padding-inline: 27px;
+    font-size: 14px;
+  }
+
+  .prueba-page .aromatic-background {
+    grid-row: 2;
+    inset: -255px 0 0;
+    height: auto;
+    mask-image: linear-gradient(180deg, transparent, black 105px);
+  }
+
+  .prueba-page .aroma-stage {
+    top: calc(100px - 12vw);
+    right: -11%;
+    width: 150%;
+    transform: skewY(-10deg);
+    transform-origin: 76% 48%;
+    mask-image: linear-gradient(90deg, transparent 6%, black 33%);
+  }
+}
+
+@media (max-width: 560px) {
+  .prueba-page .aroma-hero {
+    --prueba-gutter: clamp(20px, 7.5vw, 36px);
+    grid-template-rows: auto minmax(clamp(240px, 74vw, 398px), 1fr);
+  }
+
+  .prueba-page .hero-copy { padding-top: clamp(23px, 6.4vw, 36px); }
+
+  .prueba-page .hero-copy > .section-tag {
+    gap: clamp(9px, 3.7vw, 15px);
+    font-size: clamp(8px, 2.48vw, 11px);
+    letter-spacing: .22em;
+  }
+
+  .prueba-page .section-tag i { width: clamp(21px, 7.8vw, 32px); }
+
+  .prueba-page .hero-copy h1 {
+    font-size: min(13vw, 65px);
+    line-height: .96;
+    margin: clamp(22px, 6.7vw, 34px) 0 clamp(19px, 5.4vw, 26px);
+  }
+
+  .prueba-page .hero-copy p {
+    max-width: 29ch;
+    margin-bottom: 18px;
+    font-size: clamp(14px, 4.05vw, 18px);
+    line-height: 1.35;
+  }
+
+  .prueba-page .hero-actions .action-roll {
+    min-width: 182px;
+    min-height: 46px;
+    height: 46px;
+  }
+
+  .prueba-page .aromatic-background { top: clamp(-280px, -59vw, -183px); }
+
+  .prueba-page .aroma-stage {
+    top: 8vw;
+    right: -8%;
+    width: 177%;
+    aspect-ratio: 1.26;
+    transform: skewY(-13deg);
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1366px) and (orientation: landscape) and (any-pointer: coarse) {
+  .prueba-page .aroma-stage {
+    right: -6%;
+    width: 97%;
+    mask-image: linear-gradient(90deg, transparent 32%, #0003 46%, black 64%);
+  }
+}
