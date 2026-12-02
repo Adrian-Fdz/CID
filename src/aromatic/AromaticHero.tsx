@@ -5,7 +5,6 @@ import AromaticBackground from './AromaticBackground'
 export default function AromaticHero() {
   return <section className="aroma-hero">
     <AromaticBackground />
-    <div className="aroma-hero-veil" aria-hidden="true" />
     <div className="aroma-hero-inner">
       <div className="hero-copy">
         <span className="section-tag"><i />INVESTIGACIÓN QUE IMPULSA DECISIONES</span>

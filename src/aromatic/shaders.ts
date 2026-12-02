@@ -1,296 +1,177 @@
-// GLSL de las telas de seda/organza y de las partículas.
-//
-// Técnica: cada tela es una malla de alta resolución deformada por completo en la GPU.
-// - Trayectoria y corrientes de aire con ruido simplex 3D (movimiento orgánico, sin periodicidad).
-// - Torsión variable, abombado y pliegues transversales que viajan a lo largo de la tela.
-// - Normales calculadas sobre la superficie final, para que la luz siga cada pliegue.
-// - Superficie: campo de pliegues satinados con relieve (inspirado en Silk de React Bits) sobre la malla,
-//   sombreado de alto contraste, brillo Kajiya-Kay, grano fino y translucidez tipo organza.
-// - En el extremo final la tela se deshilacha en volutas, como un aroma que se dispersa.
+// The two sheets share a breeze and a studio light. Their centre lines,
+// cross-sections and twist differ, so a crest can pass in front of a valley.
+export const silkVertex = `
+  precision highp float;
+  attribute vec2 position;
+  uniform float time, cloth;
+  varying vec3 normal, tangent;
+  varying vec2 surfaceUV;
+  const float aspect = 2.05;
 
-// Ruido simplex 3D de Ian McEwan y Stefan Gustavson (Ashima Arts / webgl-noise, licencia MIT).
-const simplexNoise = /* glsl */ `
-  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec4 permute(vec4 x) { return mod289(((x * 34.0) + 10.0) * x); }
-  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-
-  float snoise(vec3 v) {
-    const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
-    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-    vec3 i = floor(v + dot(v, C.yyy));
-    vec3 x0 = v - i + dot(i, C.xxx);
-    vec3 g = step(x0.yzx, x0.xyz);
-    vec3 l = 1.0 - g;
-    vec3 i1 = min(g.xyz, l.zxy);
-    vec3 i2 = max(g.xyz, l.zxy);
-    vec3 x1 = x0 - i1 + C.xxx;
-    vec3 x2 = x0 - i2 + C.yyy;
-    vec3 x3 = x0 - D.yyy;
-    i = mod289(i);
-    vec4 p = permute(permute(permute(
-      i.z + vec4(0.0, i1.z, i2.z, 1.0))
-      + i.y + vec4(0.0, i1.y, i2.y, 1.0))
-      + i.x + vec4(0.0, i1.x, i2.x, 1.0));
-    float n_ = 0.142857142857;
-    vec3 ns = n_ * D.wyz - D.xzx;
-    vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-    vec4 x_ = floor(j * ns.z);
-    vec4 y_ = floor(j - 7.0 * x_);
-    vec4 x = x_ * ns.x + ns.yyyy;
-    vec4 y = y_ * ns.x + ns.yyyy;
-    vec4 h = 1.0 - abs(x) - abs(y);
-    vec4 b0 = vec4(x.xy, y.xy);
-    vec4 b1 = vec4(x.zw, y.zw);
-    vec4 s0 = floor(b0) * 2.0 + 1.0;
-    vec4 s1 = floor(b1) * 2.0 + 1.0;
-    vec4 sh = -step(h, vec4(0.0));
-    vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
-    vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
-    vec3 p0 = vec3(a0.xy, h.x);
-    vec3 p1 = vec3(a0.zw, h.y);
-    vec3 p2 = vec3(a1.xy, h.z);
-    vec3 p3 = vec3(a1.zw, h.w);
-    vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
-    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
-    vec4 m = max(0.5 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
-    m = m * m;
-    return 105.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+  // Paired heights on the same rail, sampled every eighth of its length.
+  vec2 knot(float i) {
+    if (i < 1.0) return vec2(0.02,0.01);
+    if (i < 2.0) return vec2(0.06,0.04);
+    if (i < 3.0) return vec2(0.10,0.07);
+    if (i < 4.0) return vec2(0.19,0.16);
+    if (i < 5.0) return vec2(0.59,0.43);
+    if (i < 6.0) return vec2(0.51,0.36);
+    if (i < 7.0) return vec2(0.38,0.48);
+    if (i < 8.0) return vec2(0.55,0.78);
+    if (i < 9.0) return vec2(0.97,0.67);
+    return vec2(1.36,0.54);
   }
-`
 
-// Trayectoria compartida por telas y partículas: sube de abajo a la izquierda hacia arriba a la derecha,
-// empujada por corrientes de aire lentas.
-const flowChunk = /* glsl */ `
-  uniform float uTime;
-  uniform vec2 uView;       // ancho y alto visibles del plano z = 0
-  uniform float uIntensity;
-
-  ${simplexNoise}
-
-  vec3 flowCenter(float u, float t, float phase, float base, float amp, float depth) {
-    float x = mix(-0.3, 1.18, u);
-    float rise = smoothstep(0.0, 1.0, u);
-    float a = amp * uIntensity * 1.25;
-    float y = base + mix(-0.24, 0.12, rise)
-      + a * (1.5 * snoise(vec3(u * 1.15 + phase, t * 0.045, phase * 0.37))
-           + 0.5 * snoise(vec3(u * 2.9 - t * 0.035, phase + 3.1, 1.7)));
-    float z = depth + 1.5 * snoise(vec3(u * 1.05 + 3.0, t * 0.04 + phase, 0.5));
-    return vec3((x - 0.5) * uView.x, y * uView.y, z);
+  vec2 rail(float x, float t) {
+    float phase = 8.2*x-t*0.21+cloth;
+    float s = (x + 0.012*sin(phase))*8.0;
+    float ds = (1.0+0.0984*cos(phase))*8.0;
+    float i = floor(s), a = fract(s);
+    vec2 p0=knot(i-1.0), p1=knot(i), p2=knot(i+1.0), p3=knot(i+2.0);
+    vec2 b = 2.0*p0-5.0*p1+4.0*p2-p3, c = -p0+3.0*p1-3.0*p2+p3;
+    vec2 h = p1 + 0.5*a*((p2-p0) + a*(b+a*c));
+    vec2 dh = 0.5*ds*((p2-p0)+a*(2.0*b+3.0*a*c));
+    float wind = 8.5*x-t*0.25+cloth*0.83;
+    return vec2(mix(h.x,h.y,cloth)+0.025*sin(wind), mix(dh.x,dh.y,cloth)+0.2125*cos(wind));
   }
-`
 
-export const ribbonVertex = /* glsl */ `
-  ${flowChunk}
-  uniform float uPhase;
-  uniform float uBase;
-  uniform float uAmp;
-  uniform float uDepth;
-  uniform float uWidth;
-  uniform float uTwist;
-
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vTangent;
-  varying vec3 vView;
-  varying float vDepth;
-
-  vec3 silkPoint(float u, float v, float t) {
-    vec3 c = flowCenter(u, t, uPhase, uBase, uAmp, uDepth);
-    vec3 tangent = normalize(flowCenter(u + 0.003, t, uPhase, uBase, uAmp, uDepth) - c);
-    vec3 side = normalize(cross(tangent, vec3(0.0, 0.0, 1.0)));
-    vec3 lift = cross(side, tangent);
-
-    // Torsión irregular: a ratos gira más rápido, como una tela movida por el aire.
-    float angle = uPhase + uTwist * uIntensity * (u + 0.4 * snoise(vec3(u * 1.6, t * 0.05, uPhase)));
-    vec3 across = side * cos(angle) + lift * sin(angle);
-    vec3 normal = cross(tangent, across);
-
-    float taper = pow(sin(3.14159 * clamp(u, 0.0, 1.0)), 0.5);
-    float swell = 0.65 + 0.55 * (0.5 + 0.5 * snoise(vec3(u * 2.1, t * 0.06, uPhase + 5.0)));
-    float width = uWidth * uView.y * taper * swell;
-
-    // Pliegues transversales que viajan a lo largo de la tela y abombado que cambia de lado.
-    float folds = 0.12 * snoise(vec3(v * 2.2, u * 3.2 - t * 0.11, uPhase));
-    float billow = (v * v - 0.083) * 1.6 * snoise(vec3(u * 1.4, t * 0.07, uPhase + 9.0));
-    vec3 p = c + across * v * width + normal * (folds + billow) * width;
-
-    // Corriente de aire general: desplaza suavemente toda la tela.
-    p.y += uView.y * 0.03 * snoise(vec3(p.x * 0.12 + t * 0.03, p.y * 0.12, uPhase));
-    p.z += 0.45 * snoise(vec3(p.x * 0.1, t * 0.04, uPhase + 4.0));
-    return p;
+  vec3 surface(float u, float v, out vec3 across) {
+    float x = mix(-0.09, 1.13, u);
+    float t = time;
+    vec2 center = rail(x,t);
+    vec2 lateral = vec2(0.44,1.0)*normalize(vec2(-center.y/aspect,1.0));
+    float phase = x*12.7 - 0.50*sin(t*0.19) + 0.8*cloth;
+    float twist = mix(0.18,-0.17,cloth) + 0.98*sin(phase + 0.40*sin(x*7.0+0.12*t));
+    float waist = 0.83 + 0.17*cos((x-0.45)*12.0);
+    float w = mix(0.158,0.124,cloth) * (0.67 + 0.60*smoothstep(0.27,0.85,x)) * waist;
+    float crown = (1.0-v*v) * 0.40;
+    float pleats = 0.11*sin(v*5.1+phase*0.73)
+                 + 0.048*sin(v*8.2-phase*0.48+1.0);
+    float relief = w * (crown+pleats);
+    float derivative = w*(-0.8*v+0.561*cos(v*5.1+phase*0.73)+0.3936*cos(v*8.2-phase*0.48+1.0));
+    float lateralOffset = v*w*cos(twist) - relief*sin(twist);
+    across = vec3(lateral*(w*cos(twist)-derivative*sin(twist)), w*sin(twist)+derivative*cos(twist));
+    float z = mix(-0.08,0.10,cloth) + 0.072*sin(phase-0.7)
+            + v*w*sin(twist) + relief*cos(twist);
+    return vec3(vec2((x-0.5)*aspect, center.x-0.5) + lateral*lateralOffset, z);
   }
 
   void main() {
-    float u = uv.x;
-    float v = uv.y - 0.5;
-    float t = uTime;
-
-    vec3 p = silkPoint(u, v, t);
-    vec3 du = silkPoint(u + 0.002, v, t) - p;
-    vec3 dv = silkPoint(u, v + 0.02, t) - p;
-
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vUv = vec2(u, uv.y);
-    vNormal = normalMatrix * normalize(cross(du, dv));
-    vTangent = normalMatrix * normalize(du);
-    vView = -mv.xyz;
-    vDepth = p.z;
-    gl_Position = projectionMatrix * mv;
+    float u = position.x;
+    float v = 2.0*position.y-1.0;
+    vec3 dv, unused;
+    vec3 p = surface(u,v,dv);
+    vec3 du = surface(u+0.0006,v,unused)-p;
+    tangent = normalize(du);
+    normal = normalize(cross(du,dv));
+    surfaceUV = vec2(u,v);
+    float perspective = 1.0 / (1.0 - 0.12*p.z);
+    gl_Position = vec4(2.0*p.xy/vec2(aspect,1.0)*perspective,-p.z*0.8,1.0);
+    gl_Position.y *= 0.68;
   }
 `
 
-export const ribbonFragment = /* glsl */ `
-  uniform vec3 uColorBase;
-  uniform vec3 uColorTip;
-  uniform vec3 uSheen;
-  uniform vec3 uBackground;
-  uniform float uOpacity;
-  uniform float uRightFocus;
-  uniform float uPhase;
-  uniform float uTime;
-  uniform vec2 uResolution;
+export const silkFragment = `
+  precision highp float;
+  uniform float cloth;
+  uniform sampler2D weave;
+  varying vec3 normal, tangent;
+  varying vec2 surfaceUV;
 
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vTangent;
-  varying vec3 vView;
-  varying float vDepth;
-
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float vnoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 s = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), s.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), s.x), s.y);
-  }
-
-  // Campo de pliegues satinados (técnica inspirada en Silk de React Bits): ondas sobre una coordenada
-  // deformada que producen crestas y valles largos, orientados a lo largo de la tela.
-  float satinField(vec2 q, float t) {
-    q.y += 0.05 * sin(6.5 * q.x - t * 0.5 + uPhase);
-    float folds = q.y * 1.7 + 0.32 * q.x + 0.85 * cos(2.2 * q.x + 3.4 * q.y + uPhase);
-    return 0.5 + 0.5 * sin(3.0 * (folds + 0.025 * t) + 0.35 * sin(8.0 * (q.y + 0.22 * q.x - 0.07 * t)));
+  // An elongated specular lobe models a softbox reflected along the yarn.
+  float satin(vec3 n, vec3 t, vec3 b, vec3 light, float roughness) {
+    vec3 h = normalize(light + vec3(0.0,0.0,1.0));
+    vec2 spread = vec2(dot(h,t)/0.85, dot(h,b)/roughness);
+    float nh = max(0.06,dot(n,h));
+    return exp(-dot(spread,spread)/(nh*nh));
   }
 
   void main() {
-    vec3 view = normalize(vView);
-    vec3 n = normalize(vNormal);
-    if (dot(n, view) < 0.0) n = -n;
-    vec3 tangent = normalize(vTangent - n * dot(vTangent, n));
-    vec3 bitangent = cross(n, tangent);
-    float grazing = 1.0 - clamp(dot(n, view), 0.0, 1.0);
-
-    // Relieve de los pliegues: normal a partir de diferencias finitas del campo, sobre la normal de la malla.
-    float t = uTime;
-    vec2 q = vec2(vUv.x * 4.0, (vUv.y - 0.5) * 1.3);
-    float h = satinField(q, t);
-    float hx = satinField(q + vec2(0.004, 0.0), t) - h;
-    float hy = satinField(q + vec2(0.0, 0.004), t) - h;
-    vec3 bump = normalize(vec3(-hx * 32.0, -hy * 32.0, 1.0));
-    vec3 sn = normalize(tangent * bump.x + bitangent * bump.y + n * bump.z);
-
-    vec3 key = normalize(vec3(-0.5, 0.75, 0.6));
-    float relief = clamp((dot(sn, key) + 0.35) / 1.35, 0.0, 1.0);
-
-    // Brillo satinado: Kajiya-Kay sobre la fibra más un brillo especular en las crestas de los pliegues.
-    vec3 halfway = normalize(key + view);
-    float th = dot(tangent, halfway);
-    float fiber = pow(sqrt(max(0.0, 1.0 - th * th)), 70.0);
-    float gloss = pow(max(dot(sn, halfway), 0.0), 40.0);
-    float crest = smoothstep(0.72, 0.98, h);
-    float fold = smoothstep(0.2, 0.9, h);
-
-    float gradient = smoothstep(0.05, 0.95, vUv.x + 0.08 * (vUv.y - 0.5));
-    vec3 base = mix(uColorBase, uColorTip, gradient);
-    vec3 shadowColor = base * vec3(0.52, 0.6, 0.56);
-    vec3 bodyColor = min(base * 1.12, vec3(1.0));
-    vec3 color = mix(shadowColor, bodyColor, fold) * mix(0.82, 1.08, relief);
-    color = mix(color, uSheen, clamp(crest * 0.75 + gloss * 0.5 + fiber * 0.35, 0.0, 0.92));
-    color = mix(color, mix(base, uSheen, 0.5), pow(grazing, 4.0) * 0.4);
-
-    // Grano fino de tela.
-    float grain = hash(gl_FragCoord.xy + fract(t) * 13.0) - 0.5;
-    color += grain * 0.025;
-
-    // Organza: los valles dejan ver el fondo; las crestas y los pliegues rasantes son más densos.
-    float alpha = 0.16 + 0.38 * fold + 0.25 * crest + 0.3 * pow(grazing, 3.0);
-
-    // Bordes difuminados: la tela se desvanece hacia sus orillas en lugar de cortarse.
-    float edge = min(vUv.y, 1.0 - vUv.y);
-    alpha *= smoothstep(0.0, 0.24, edge);
-
-    // Dispersión: hacia el final la tela se deshilacha en volutas que se mueven con el aire.
-    float wisp = vnoise(vec2(vUv.x * 4.0 - t * 0.05, vUv.y * 2.5 + uPhase * 3.0)) * 0.7
-               + vnoise(vec2(vUv.x * 9.0 - t * 0.08, vUv.y * 5.0 + uPhase)) * 0.3;
-    float dissolve = smoothstep(0.66, 1.0, vUv.x);
-    alpha *= mix(1.0, smoothstep(dissolve * 0.9 - 0.05, dissolve * 0.9 + 0.3, wisp), dissolve);
-    alpha *= smoothstep(0.0, 0.16, vUv.x);
-    alpha *= uOpacity;
-
-    float near = smoothstep(-3.4, 1.6, vDepth);
-    color = mix(uBackground, color, 0.55 + 0.45 * near);
-    alpha *= 0.5 + 0.5 * near;
-
-    float sx = gl_FragCoord.x / uResolution.x;
-    alpha *= mix(1.0 - uRightFocus, 1.0, smoothstep(0.18, 0.62, sx));
-
-    gl_FragColor = vec4(clamp(color, 0.0, 1.0), clamp(alpha, 0.0, 0.88));
+    vec3 n = normalize(normal);
+    if (n.z < 0.0) n = -n;
+    vec3 t = normalize(tangent - n*dot(n,tangent));
+    vec3 b = normalize(cross(n,t));
+    vec3 key = normalize(vec3(-0.46,0.82,0.61));
+    vec3 rim = normalize(vec3(0.69,-0.42,0.45));
+    vec2 uv = surfaceUV;
+    // The atlas is unwrapped across the warp of each silk. Its alpha retains
+    // the open weave at the hems and the density of overlapping fibres.
+    float along = clamp((uv.x*1.22-0.35)*1.23,0.002,0.998);
+    vec2 sampleUV = vec2(along,0.5*(cloth+0.5-0.497*uv.y));
+    vec4 textile = texture2D(weave,sampleUV);
+    vec3 highlight = vec3(1.0,0.992,0.962);
+    float diffuse = smoothstep(-0.63,0.98,dot(n,key));
+    vec3 color = textile.rgb * (0.79 + 0.23*diffuse);
+    float spec = 0.37*satin(n,t,b,key,0.24) + 0.16*satin(n,t,b,rim,0.32);
+    float grazing = pow(1.0-abs(n.z),2.7);
+    color = mix(color,highlight,spec+0.13*grazing);
+    float opacity = textile.a * (mix(0.89,0.94,cloth) + 0.045*grazing);
+    opacity *= smoothstep(0.24,0.53,uv.x);
+    if (opacity<0.006) discard;
+    gl_FragColor = vec4(color,opacity);
   }
 `
 
-export const particleVertex = /* glsl */ `
-  ${flowChunk}
-  #define MAX_FLOWS 8
-  uniform float uPhases[MAX_FLOWS];
-  uniform float uBases[MAX_FLOWS];
-  uniform float uAmps[MAX_FLOWS];
-  uniform float uDepths[MAX_FLOWS];
-  uniform float uFlowCount;
-  uniform float uPixelRatio;
-
-  attribute vec4 aSeed; // x: punto de partida, y: tela, z: desvío lateral, w: tamaño
-
-  varying float vAlpha;
-
+export const botanicalVertex = `
+  attribute vec2 position;
+  uniform vec4 piece;
+  uniform float rotation;
+  varying vec2 uv;
   void main() {
-    int flow = int(min(floor(aSeed.y * uFlowCount), uFlowCount - 1.0));
-    float phase = uPhases[0]; float base = uBases[0]; float amp = uAmps[0]; float depth = uDepths[0];
-    for (int i = 0; i < MAX_FLOWS; i++) {
-      if (i == flow) { phase = uPhases[i]; base = uBases[i]; amp = uAmps[i]; depth = uDepths[i]; }
+    uv = vec2(position.x,1.0-position.y);
+    vec2 p = (position - 0.5)*piece.z;
+    float c=cos(rotation), s=sin(rotation);
+    p = mat2(c,s,-s,c)*p;
+    gl_Position = vec4(2.0*(piece.xy-0.5+p/vec2(2.05,1.0)), -piece.w*0.8,1.0);
+    gl_Position.y *= 0.68;
+  }
+`
+
+export const botanicalFragment = `
+  precision mediump float;
+  varying vec2 uv;
+  uniform sampler2D atlas;
+  uniform vec2 tile;
+  uniform float softness, opacity;
+  vec4 sampleBotanical(vec2 p) {
+    vec4 color = texture2D(atlas, (tile+clamp(p,0.003,0.997))*0.5);
+    return vec4(color.rgb*color.a,color.a);
+  }
+  void main() {
+    vec4 color = sampleBotanical(uv)*0.2;
+    for (int i=0; i<8; ++i) {
+      float a=float(i)*0.785398;
+      vec2 d=vec2(cos(a),sin(a))*softness;
+      color += sampleBotanical(uv+d)*0.10;
     }
-
-    float t = uTime;
-    float u = fract(aSeed.x + t * (0.006 + aSeed.w * 0.006));
-    vec3 c = flowCenter(u, t, phase, base, amp, depth);
-
-    // Se separan del flujo conforme avanzan y flotan con el aire, como moléculas aromáticas que se difunden.
-    float spread = (aSeed.z - 0.5) * (0.05 + u * u * 0.3);
-    vec2 drift = vec2(snoise(vec3(aSeed.x * 9.0, t * 0.05, 1.0)), snoise(vec3(aSeed.x * 9.0, t * 0.05, 7.0))) * (0.01 + u * 0.035);
-    vec3 position = c + vec3((spread * 0.3 + drift.x) * uView.x, (spread + drift.y) * uView.y, (aSeed.z - 0.5) * 1.4);
-
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = (2.4 + aSeed.w * 5.0) * uPixelRatio * (9.0 / -mv.z);
-
-    float twinkle = 0.55 + 0.45 * sin(t * 0.9 + aSeed.x * 61.0);
-    vAlpha = twinkle * sin(3.14159 * u) * (0.45 + 0.55 * aSeed.w);
+    if (color.a*opacity < 0.015) discard;
+    vec3 lit = mix(color.rgb/max(color.a,0.001),vec3(0.98,0.96,0.88),0.12);
+    gl_FragColor=vec4(lit,color.a*opacity);
   }
 `
 
-export const particleFragment = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uRightFocus;
-  uniform vec2 uResolution;
-  varying float vAlpha;
-
+export const pollenVertex = `
+  attribute vec2 position;
+  uniform float time, pixelScale;
+  varying float brightness;
+  float seed(float n) { return fract(sin(n*71.37+13.29)*4375.13); }
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float glow = smoothstep(0.5, 0.0, d);
-    float core = smoothstep(0.2, 0.0, d);
-    float sx = gl_FragCoord.x / uResolution.x;
-    float focus = mix(1.0 - uRightFocus, 1.0, smoothstep(0.2, 0.6, sx));
-    float alpha = min(1.0, (glow * 0.55 + core * 0.65) * vAlpha * focus * 1.4);
-    gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.97, 0.88), core * 0.5), alpha);
+    float i = position.x;
+    vec2 center = i < 14.0 ? vec2(0.666,0.649) : (i < 24.0 ? vec2(0.533,0.232) : vec2(0.877,0.422));
+    vec2 scatter = vec2(seed(i)-0.5,seed(i+43.0)-0.5);
+    vec2 p = center + scatter*vec2(0.107,0.136)
+           + 0.009*vec2(sin(time*0.17+i),cos(time*0.21+i*1.3));
+    gl_Position = vec4(2.0*(p.x-0.5),1.36*(p.y-0.5),0.12-seed(i+7.0)*0.27,1.0);
+    gl_PointSize = max(1.0,(1.0+2.1*seed(i+18.0))*pixelScale);
+    brightness = 0.42+0.19*sin(time*0.32+i);
+  }
+`
+
+export const pollenFragment = `
+  precision mediump float;
+  varying float brightness;
+  void main() {
+    float coverage = 1.0-smoothstep(0.12,0.5,length(gl_PointCoord-0.5));
+    gl_FragColor = vec4(0.82,0.65,0.34,brightness*coverage);
   }
 `

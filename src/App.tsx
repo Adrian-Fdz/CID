@@ -297,8 +297,13 @@ function BrandMarquee({ brands, direction }: { brands: ClientLogo[], direction: 
   </div>
 }
 
-function PageLoadIntro() {
+function PageLoadIntro({ onActiveChange }: { onActiveChange?: (active: boolean) => void }) {
   const [visible, setVisible] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  useEffect(() => {
+    onActiveChange?.(visible)
+    return () => onActiveChange?.(false)
+  }, [visible, onActiveChange])
 
   useEffect(() => {
     if (!visible) return
@@ -594,22 +599,23 @@ function AnimatedPages() {
   </>
 }
 
-// Tiempos del header de /prueba. PageLoadIntro (2.5 s) no se muestra aqui; si esta pagina pasa al sitio con
-// intro, INTRO_MS debe ser 2500 para que el header siga completo unos segundos despues de que termine.
-const INTRO_MS = 0
+// Tiempos del header. Entra completo y sin fondo; si hay intro, la cuenta empieza cuando termina.
 const HEADER_VISIBLE_MS = 3000
 const HEADER_LEAVE_MS = 450
 
-// Pagina de pruebas: el header entra completo y sin fondo, se compacta solo y se reabre con el cursor.
-function PruebaPage() {
+// Estado del header en todo el sitio: abierto al entrar a cada pagina, compacto tras unos segundos
+// y abierto con fondo mientras el cursor (o el foco) esta sobre la franja.
+function useHeaderState(shell: React.RefObject<HTMLDivElement | null>, pathname: string, introActive: boolean) {
   const [settled, setSettled] = useState(false)
   const [hover, setHover] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(true), INTRO_MS + HEADER_VISIBLE_MS)
+    if (introActive) return
+    setSettled(false)
+    const timer = window.setTimeout(() => setSettled(true), HEADER_VISIBLE_MS)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [pathname, introActive])
 
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 24)
@@ -619,7 +625,7 @@ function PruebaPage() {
   }, [])
 
   useEffect(() => {
-    const header = document.querySelector<HTMLElement>('.prueba-page .site-header')
+    const header = shell.current?.querySelector<HTMLElement>('.site-header')
     if (!header) return
     let leave = 0
     const enter = () => { window.clearTimeout(leave); setHover(true) }
@@ -636,17 +642,22 @@ function PruebaPage() {
       header.removeEventListener('focusin', enter)
       header.removeEventListener('focusout', focusOut)
     }
-  }, [])
+  }, [shell])
 
-  const compact = settled && !hover
-  return <div className={`prueba-page ${scrolled ? 'is-scrolled' : ''} ${hover ? 'is-hover' : ''} ${compact ? 'is-compact' : ''}`}>
-    <Header />
-    <Suspense fallback={<div style={{ minHeight: 'clamp(680px, 100svh, 900px)', background: '#f9f6ef' }} />}><AromaticHero /><BrandLab embedded /></Suspense>
-  </div>
+  return `${scrolled ? 'is-scrolled' : ''} ${hover ? 'is-hover' : ''} ${settled && !hover ? 'is-compact' : ''}`
 }
 
 export default function App() {
-  const location = useLocation()
-  if (location.pathname === '/prueba') return <PruebaPage />
-  return <><PageLoadIntro /><Header /><AnimatedPages /><Footer /></>
+  const { pathname } = useLocation()
+  const shell = useRef<HTMLDivElement>(null)
+  const [introActive, setIntroActive] = useState(false)
+  const prueba = pathname === '/prueba'
+  const headerState = useHeaderState(shell, pathname, introActive && !prueba)
+  return <div className={`site-shell ${prueba ? 'prueba-page' : ''} ${headerState}`} ref={shell}>
+    {!prueba && <PageLoadIntro onActiveChange={setIntroActive} />}
+    <Header />
+    {prueba
+      ? <Suspense fallback={<div style={{ minHeight: 'clamp(680px, 100svh, 900px)', background: '#f9f6ef' }} />}><AromaticHero /><BrandLab embedded /></Suspense>
+      : <><AnimatedPages /><Footer /></>}
+  </div>
 }

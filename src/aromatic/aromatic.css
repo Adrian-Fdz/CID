@@ -1,47 +1,73 @@
-/* Fondo aromático */
-.aromatic-background{--mx:0;--my:0;position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.aroma-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;transition:opacity 1.4s ease}
-.aromatic-background.is-webgl .aroma-canvas{opacity:1}
-.aromatic-background.is-fallback .aroma-canvas{display:none}
-.aroma-fallback{position:absolute;inset:0;width:100%;height:100%}
-.aroma-layer{position:absolute;inset:0}
-
-/* Cada pieza: posición, parallax por profundidad (translate) y flotación propia (en .aroma-float). */
-.aroma-piece{position:absolute;display:block;transform:translate(-50%,-50%);translate:calc(var(--mx) * var(--depth) * -26px) calc(var(--my) * var(--depth) * -18px)}
-.aroma-piece svg{display:block;width:100%;height:auto;overflow:visible}
-.aroma-float{display:block;rotate:var(--rotate,0deg);animation:aroma-float calc(13s + var(--depth) * 7s) ease-in-out var(--delay) infinite alternate}
-.aroma-piece img{display:block;width:100%;height:auto;user-select:none}
-.aroma-piece.is-mid img{filter:drop-shadow(0 16px 22px rgba(74,62,30,.16))}
-
-/* Plano de fondo: luz ambiental suave, verde salvia y champagne, que respira despacio. */
-.aroma-ambient{position:absolute;inset:-8%;background:radial-gradient(38% 46% at 76% 42%,rgba(160,194,174,.34),transparent 70%),radial-gradient(34% 40% at 94% 84%,rgba(234,214,168,.38),transparent 72%),radial-gradient(30% 34% at 62% 22%,rgba(242,228,194,.42),transparent 70%),radial-gradient(26% 30% at 88% 10%,rgba(255,252,242,.9),transparent 70%);animation:aroma-ambient 28s ease-in-out infinite alternate}
-@keyframes aroma-ambient{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-2.5%,1.5%,0) scale(1.04)}}
-.aroma-botanicals{animation:aroma-in 1.8s ease .5s both}
-
-
-@keyframes aroma-in{from{opacity:0}to{opacity:1}}
-@keyframes aroma-float{
-  0%{transform:translate3d(0,0,0) rotate(0deg)}
-  50%{transform:translate3d(calc(var(--depth) * 9px),calc(var(--depth) * -13px),0) rotate(5deg)}
-  100%{transform:translate3d(calc(var(--depth) * -7px),calc(var(--depth) * 7px),0) rotate(-4deg)}
+.aroma-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 80% 68%, #ebdece70, transparent 42%),
+    radial-gradient(ellipse at 57% 26%, #fffaf4, transparent 51%),
+    linear-gradient(105deg, #fcfaf6, #faf6ef 75%, #f5eee3);
 }
 
-/* Hero de prueba */
-.aroma-hero{position:relative;overflow:hidden;display:flex;align-items:center;min-height:clamp(620px,calc(100svh - 88px),820px);background:radial-gradient(ellipse at 72% 45%,#fffdf8 0%,#f9f6ef 58%,#f3eee3 100%)}
-.aroma-hero-veil{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#f9f6ef 0%,rgba(249,246,239,.9) 28%,rgba(249,246,239,.5) 44%,rgba(249,246,239,0) 60%)}
-.aroma-hero-inner{position:relative;z-index:2;width:min(100% - 96px,1392px);margin-inline:auto}
-.aroma-hero .hero-copy{max-width:720px}
-
-@media(max-width:800px){
-  .aroma-hero{display:block;min-height:0;padding-bottom:min(78vw,420px)}
-  .aroma-hero-inner{width:min(100% - 40px,1392px);margin-inline:auto}
-  .aroma-hero .aromatic-background{top:auto;height:min(105vw,560px);mask-image:linear-gradient(180deg,transparent 0%,#000 28%)}
-  .aroma-hero-veil{display:none}
-  .aroma-piece:not(.is-mobile){display:none}
+.aroma-hero-inner {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 96px, 1392px);
+  margin-inline: auto;
 }
 
-@media(prefers-reduced-motion:reduce){
-  .aroma-float,.aroma-botanicals,.aroma-ambient{animation:none}
-  .aroma-piece{translate:none}
-  .aroma-canvas{transition:none}
+.aroma-hero .hero-copy { max-width: 720px; }
+
+.aromatic-background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.aroma-stage {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1.394;
+  right: 0;
+  top: 50%;
+  transform: translateY(-47%);
+  mask-image: linear-gradient(90deg, transparent 10%, #0002 29%, #000 49%);
+}
+
+.aroma-stage img, .aroma-stage canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.aroma-stage canvas { visibility: hidden; }
+.aroma-stage canvas.is-ready { visibility: visible; }
+.aroma-stage canvas.is-ready + img { visibility: hidden; }
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  .aroma-stage {
+    width: 94%;
+    right: -7%;
+    mask-image: linear-gradient(90deg, transparent 38%, #0003 50%, black 65%);
+  }
+}
+
+@media (max-width: 800px) {
+  .aroma-hero { display: block; padding-bottom: min(75vw, 408px); }
+  .aromatic-background {
+    top: auto;
+    height: min(72vw, 390px);
+    mask-image: linear-gradient(180deg, transparent, black 12%);
+  }
+  .aroma-hero-inner { width: min(100% - 40px, 1392px); }
+  .aroma-stage {
+    width: min(163%, 1100px);
+    right: -2%;
+    transform: translateY(-48%);
+    mask-image: linear-gradient(90deg, transparent 7%, #000 40%);
+  }
 }

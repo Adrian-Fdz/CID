@@ -1,100 +1,226 @@
-import { PerspectiveCamera, Scene, Vector2, WebGLRenderer, type IUniform } from 'three'
-import type { AromaticConfig } from './config'
-import { createParticles } from './particles'
-import { createRibbons } from './ribbons'
+import botanicalUrl from './botanica.webp'
+import textileUrl from './satin.webp'
+import { botanicalFragment, botanicalVertex, pollenFragment, pollenVertex, silkFragment, silkVertex } from './shaders'
 
-// Escena WebGL del fondo aromático. Este módulo se carga de forma diferida para que three.js
-// solo se descargue en la página que lo usa.
-
-export type AromaticScene = {
-  start: () => void
-  stop: () => void
-  renderStill: () => void
-  resize: (width: number, height: number) => void
-  setPointer: (x: number, y: number) => void
-  dispose: () => void
+function program(gl: WebGLRenderingContext, vertex: string, fragment: string) {
+  const result = gl.createProgram()
+  if (!result) return null
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(type)
+    if (!shader) { gl.deleteProgram(result); return null }
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(result, shader)
+    gl.deleteShader(shader)
+  }
+  gl.bindAttribLocation(result, 0, 'position')
+  gl.linkProgram(result)
+  if (gl.getProgramParameter(result, gl.LINK_STATUS)) return result
+  gl.deleteProgram(result)
+  return null
 }
 
-const CAMERA_DISTANCE = 10
-const FOV = 35
+function grid(gl: WebGLRenderingContext, columns: number, rows: number) {
+  const vertices = gl.createBuffer()
+  const indices = gl.createBuffer()
+  const coordinates: number[] = []
+  const faces: number[] = []
+  for (let y = 0; y <= rows; y++) {
+    for (let x = 0; x <= columns; x++) {
+      coordinates.push(x / columns, y / rows)
+      if (x === columns || y === rows) continue
+      const a = y * (columns + 1) + x
+      const b = a + columns + 1
+      faces.push(a, a + 1, b, b, a + 1, b + 1)
+    }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, vertices)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(coordinates), gl.STATIC_DRAW)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(faces), gl.STATIC_DRAW)
+  return {
+    draw() {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vertices)
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices)
+      gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_SHORT, 0)
+    },
+    dispose() { gl.deleteBuffer(vertices); gl.deleteBuffer(indices) },
+  }
+}
 
-export function createAromaticScene(canvas: HTMLCanvasElement, config: AromaticConfig, options: { mobile: boolean, onContextLost: () => void }): AromaticScene {
-  const { mobile } = options
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !mobile, powerPreference: 'low-power' })
-  renderer.setClearColor(0x000000, 0)
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile ? config.maxPixelRatio.mobile : config.maxPixelRatio.desktop)
-  renderer.setPixelRatio(pixelRatio)
+// Coordinates are in the fixed composition, measured from the lower left.
+// Negative depth passes behind the cloth; the middle flower sits between folds.
+const botanicals = [
+  { tile: 2, x: .635, y: .77, z: -.33, size: .12, angle: -.38, blur: .025, opacity: .62 },
+  { tile: 1, x: .448, y: .477, z: .025, size: .116, angle: -.50, blur: .007, opacity: .94 },
+  { tile: 0, x: .685, y: .552, z: .07, size: .155, angle: .22, blur: .002, opacity: .98 },
+  { tile: 3, x: .901, y: .373, z: .21, size: .087, angle: .42, blur: .012, opacity: .84 },
+  { tile: 2, x: .529, y: .167, z: .27, size: .095, angle: .14, blur: .017, opacity: .67 },
+  { tile: 2, x: .977, y: .075, z: .63, size: .226, angle: -1.59, blur: .047, opacity: .37 },
+]
 
-  const scene = new Scene()
-  const camera = new PerspectiveCamera(FOV, 1, 0.1, 60)
-  camera.position.set(0, 0, CAMERA_DISTANCE)
-
-  const shared: Record<string, IUniform> = {
-    uTime: { value: 0 },
-    uView: { value: new Vector2(1, 1) },
-    uIntensity: { value: config.intensity },
-    uResolution: { value: new Vector2(1, 1) },
-    uRightFocus: { value: mobile ? 0.25 : config.rightFocus },
-    uPixelRatio: { value: pixelRatio },
+function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
+  const gl = canvas.getContext('webgl', { alpha: true, depth: true, antialias: true, powerPreference: 'low-power' })
+  if (!gl) return null
+  const silk = program(gl, silkVertex, silkFragment)
+  const botanical = program(gl, botanicalVertex, botanicalFragment)
+  const pollen = program(gl, pollenVertex, pollenFragment)
+  const seeds = gl.createBuffer()
+  const textures = images.map(() => gl.createTexture())
+  const disposeMaterials = () => {
+    textures.forEach(texture => gl.deleteTexture(texture))
+    gl.deleteBuffer(seeds)
+    gl.useProgram(null)
+    gl.deleteProgram(silk)
+    gl.deleteProgram(botanical)
+    gl.deleteProgram(pollen)
+  }
+  if (!silk || !botanical || !pollen || !seeds || textures.some(texture => !texture)) {
+    disposeMaterials()
+    return null
+  }
+  const sheet = grid(gl, 212, 54)
+  const quad = grid(gl, 1, 1)
+  const moteCount = 32
+  gl.bindBuffer(gl.ARRAY_BUFFER, seeds)
+  gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: moteCount }, (_, i) => i), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.enable(gl.DEPTH_TEST)
+  gl.depthFunc(gl.LEQUAL)
+  gl.enable(gl.BLEND)
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.clearColor(0, 0, 0, 0)
+  images.forEach((image, i) => {
+    gl.activeTexture(gl.TEXTURE0+i)
+    gl.bindTexture(gl.TEXTURE_2D, textures[i])
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    gl.generateMipmap(gl.TEXTURE_2D)
+  })
+  gl.useProgram(silk)
+  gl.uniform1i(gl.getUniformLocation(silk,'weave'),1)
+  const u = {
+    time: gl.getUniformLocation(silk, 'time'),
+    cloth: gl.getUniformLocation(silk, 'cloth'),
+    piece: gl.getUniformLocation(botanical, 'piece'),
+    tile: gl.getUniformLocation(botanical, 'tile'),
+    rotation: gl.getUniformLocation(botanical, 'rotation'),
+    opacity: gl.getUniformLocation(botanical, 'opacity'),
+    blur: gl.getUniformLocation(botanical, 'softness'),
+    pollenTime: gl.getUniformLocation(pollen, 'time'),
+    pollenScale: gl.getUniformLocation(pollen, 'pixelScale'),
   }
 
-  const ribbonCount = Math.max(1, mobile ? Math.ceil(config.ribbonCount / 2) : config.ribbonCount)
-  const ribbons = createRibbons(config, ribbonCount, shared, mobile)
-  ribbons.meshes.forEach(mesh => scene.add(mesh))
-  const particles = createParticles(config, ribbons.flows, shared, mobile)
-  scene.add(particles.points)
-
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
-  let frame = 0
-  let last = 0
-  let skip = false
-  // Arranca a mitad del ciclo para que el primer cuadro ya tenga las cintas entrelazadas.
-  let elapsed = 40
-
-  const draw = () => {
-    pointer.x += (pointer.tx - pointer.x) * 0.04
-    pointer.y += (pointer.ty - pointer.y) * 0.04
-    camera.position.x = pointer.x * 0.45 * config.parallax
-    camera.position.y = pointer.y * 0.28 * config.parallax
-    camera.lookAt(0, 0, 0)
-    shared.uTime.value = elapsed
-    renderer.render(scene, camera)
+  function drawBotanical(index: number, time: number) {
+    if (!gl) return
+    const p = botanicals[index]
+    const phase = time*(.16 + index*.016) + 1.8*index
+    gl.useProgram(botanical)
+    gl.uniform4f(u.piece, p.x+.006*Math.sin(phase), p.y+.014*Math.cos(phase*.87), p.size, p.z)
+    gl.uniform2f(u.tile, p.tile%2, Math.floor(p.tile/2))
+    gl.uniform1f(u.rotation, p.angle+.13*Math.sin(phase*.72))
+    gl.uniform1f(u.blur, p.blur)
+    gl.uniform1f(u.opacity, p.opacity)
+    quad.draw()
   }
 
-  const tick = (now: number) => {
-    frame = requestAnimationFrame(tick)
-    const delta = last ? Math.min((now - last) / 1000, 0.05) : 0
-    last = now
-    elapsed += delta * config.speed
-    // En móvil se dibuja a 30 cuadros por segundo para ahorrar batería.
-    if (mobile && (skip = !skip)) return
-    draw()
+  function drawSilk(kind: number, seconds: number) {
+    if (!gl) return
+    gl.useProgram(silk)
+    gl.uniform1f(u.time, seconds)
+    gl.uniform1f(u.cloth, kind)
+    sheet.draw()
   }
-
-  const lost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; options.onContextLost() }
-  canvas.addEventListener('webglcontextlost', lost)
 
   return {
-    start() { if (!frame) { last = 0; frame = requestAnimationFrame(tick) } },
-    stop() { cancelAnimationFrame(frame); frame = 0 },
-    renderStill() { pointer.x = pointer.tx; pointer.y = pointer.ty; draw() },
-    resize(width, height) {
-      if (!width || !height) return
-      renderer.setSize(width, height, false)
-      camera.aspect = width / height
-      camera.updateProjectionMatrix()
-      const visibleHeight = 2 * CAMERA_DISTANCE * Math.tan((FOV * Math.PI) / 360)
-      shared.uView.value.set(visibleHeight * camera.aspect, visibleHeight)
-      renderer.getDrawingBufferSize(shared.uResolution.value)
-      if (!frame) draw()
+    draw(time: number) {
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      drawBotanical(0, time)
+      drawSilk(0, time)
+      drawBotanical(1, time)
+      drawBotanical(2, time)
+      drawSilk(1, time)
+      gl.useProgram(pollen)
+      gl.bindBuffer(gl.ARRAY_BUFFER, seeds)
+      gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0)
+      gl.uniform1f(u.pollenTime, time)
+      gl.uniform1f(u.pollenScale, canvas.width / 1440)
+      gl.depthMask(false)
+      gl.drawArrays(gl.POINTS, 0, moteCount)
+      gl.depthMask(true)
+      for (let i = 3; i < botanicals.length; i++) drawBotanical(i, time)
     },
-    setPointer(x, y) { pointer.tx = x; pointer.ty = y },
     dispose() {
-      cancelAnimationFrame(frame)
-      canvas.removeEventListener('webglcontextlost', lost)
-      ribbons.dispose()
-      particles.dispose()
-      renderer.dispose()
+      sheet.dispose(); quad.dispose()
+      disposeMaterials()
     },
+  }
+}
+
+export function mountSilk(canvas: HTMLCanvasElement) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const images = [new Image(), new Image()]
+  let scene: ReturnType<typeof createScene> = null
+  let visible = false
+  let unavailable = false
+  let frame = 0
+  let last = 0
+  let time = 0
+  const render = (now: number) => {
+    if (!last || now-last >= 1000/30-1) {
+      if (last) time += (now-last)/1000
+      last = now
+      scene?.draw(time)
+      if (!canvas.classList.contains('is-ready')) canvas.classList.add('is-ready')
+    }
+    frame = requestAnimationFrame(render)
+  }
+  const sync = () => {
+    cancelAnimationFrame(frame)
+    last = 0
+    if (unavailable || reduced.matches) canvas.classList.remove('is-ready')
+    if (!visible || document.hidden || unavailable || reduced.matches) return
+    if (!images[0].src) {
+      images[0].src = botanicalUrl
+      images[1].src = textileUrl
+    }
+    if (images.some(image => !image.complete || !image.naturalWidth)) return
+    scene ??= createScene(canvas, images)
+    if (!scene) { unavailable = true; return }
+    frame = requestAnimationFrame(render)
+  }
+  const resize = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
+    const ratio = Math.min(devicePixelRatio, 1.7, 2100/Math.max(1,width))
+    canvas.width = Math.max(1, Math.round(width*ratio))
+    canvas.height = Math.max(1, Math.round(height*ratio))
+    if (visible && !reduced.matches && !document.hidden) scene?.draw(time)
+  })
+  const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() })
+  const lost = (event: Event) => { event.preventDefault(); unavailable = true; scene = null; sync() }
+  const restored = () => { unavailable = false; sync() }
+  resize.observe(canvas)
+  visibility.observe(canvas)
+  images.forEach(image => image.addEventListener('load', sync))
+  document.addEventListener('visibilitychange', sync)
+  reduced.addEventListener('change', sync)
+  canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('webglcontextrestored', restored)
+  return () => {
+    cancelAnimationFrame(frame)
+    resize.disconnect()
+    visibility.disconnect()
+    images.forEach(image => image.removeEventListener('load', sync))
+    document.removeEventListener('visibilitychange', sync)
+    reduced.removeEventListener('change', sync)
+    canvas.removeEventListener('webglcontextlost', lost)
+    canvas.removeEventListener('webglcontextrestored', restored)
+    canvas.classList.remove('is-ready')
+    scene?.dispose()
   }
 }
