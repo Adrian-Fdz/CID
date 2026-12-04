@@ -1,0 +1,80 @@
+/* Servicios en recorrido horizontal (pantalla fija mientras se desliza). */
+.hs{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden;background:#0b1e3d;color:#f7f4ee;--hs-progress:0}
+.hs-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(90% 80% at 50% 50%,#000 30%,transparent 100%);-webkit-mask-image:radial-gradient(90% 80% at 50% 50%,#000 30%,transparent 100%)}
+.hs-glow{position:absolute;inset:0;background:radial-gradient(50% 55% at 18% 20%,rgba(18,160,140,.28),transparent 70%),radial-gradient(40% 50% at 92% 88%,rgba(201,147,58,.18),transparent 70%)}
+.hs-track{position:relative;display:flex;align-items:center;gap:clamp(40px,6vw,110px);height:100%;width:max-content;padding:96px 8vw 100px;will-change:transform}
+.hs-panel{flex:none;position:relative}
+
+.hs-tag{display:inline-flex;align-items:center;gap:16px;color:#c9933a;font-size:10px;font-weight:600;letter-spacing:.3em}
+.hs-tag i{width:34px;height:1px;background:#c9933a}
+.hs-track h2,.hs-track h3{margin:0;color:#f7f4ee;text-wrap:balance}
+.hs-track em{color:#5fd0bd}
+
+/* Panel de apertura y de cierre */
+.hs-intro{width:min(560px,42vw)}
+.hs-intro h2{margin:22px 0 22px;font-size:clamp(40px,4.6vw,72px);line-height:1.02}
+.hs-intro p{max-width:440px;color:#b9c6d6;font-size:16px;line-height:1.65}
+.hs-hint{display:inline-flex;align-items:center;gap:14px;margin-top:38px;color:#8fa3bd;font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+.hs-hint b{width:46px;height:1px;background:#5fd0bd;position:relative;overflow:hidden}
+.hs-hint b::after{content:"";position:absolute;inset:0;width:16px;background:#fff;animation:hs-scan 1.8s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes hs-scan{from{transform:translateX(-16px)}to{transform:translateX(48px)}}
+.hs-end{width:min(640px,48vw);padding-right:6vw}
+.hs-end h2{margin:22px 0 34px;font-size:clamp(36px,4vw,62px);line-height:1.04}
+
+/* Tarjeta de servicio */
+.hs-service{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,3.4vw,56px);align-items:center;width:min(1080px,78vw);height:min(100%,640px)}
+.hs-image{position:relative;height:100%;border-radius:26px;overflow:hidden;background:#12294d;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.hs-image img{position:absolute;top:0;left:-15%;width:130%;height:100%;object-fit:cover}
+.hs-image::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(11,30,61,.55));pointer-events:none}
+.hs-corner{position:absolute;width:26px;height:26px;border:1.5px solid rgba(255,255,255,.85);z-index:2}
+.hs-corner-a{top:16px;left:16px;border-right:0;border-bottom:0}
+.hs-corner-b{right:16px;bottom:16px;border-left:0;border-top:0}
+.hs-hud{position:absolute;left:18px;bottom:18px;z-index:2;font-size:10px;font-weight:500;letter-spacing:.26em;color:#fff}
+.hs-body{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+.hs-number{position:absolute;top:-.62em;right:0;font-size:clamp(110px,13vw,190px);font-weight:300;line-height:1;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.22);pointer-events:none;user-select:none}
+.hs-body .hs-tag{margin-bottom:18px;position:relative}
+.hs-body h3{position:relative;font-size:clamp(30px,3.3vw,52px);line-height:1.04;margin-bottom:18px}
+.hs-body>p{position:relative;max-width:520px;margin:0 0 22px;color:#b9c6d6;font-size:15px;line-height:1.65}
+.hs-chips{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.hs-chips span{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.05);font-size:12px;color:#e6edf6;backdrop-filter:blur(6px)}
+.hs-chips svg{color:#5fd0bd}
+.hs-outcome{position:relative;max-width:520px;margin-bottom:24px;padding:16px 18px;border-left:2px solid #c9933a;background:linear-gradient(90deg,rgba(201,147,58,.12),transparent)}
+.hs-outcome h4{margin:0 0 6px;color:#c9933a;font-size:10px;font-weight:600;letter-spacing:.26em}
+.hs-outcome p{margin:0;color:#f7f4ee;font-size:15px;line-height:1.5}
+.hs-link{position:relative;display:inline-flex;align-items:center;gap:8px;padding-bottom:4px;border-bottom:1px solid #5fd0bd;color:#fff;font-size:14px;font-weight:500;transition:gap .35s,color .3s}
+.hs-link:hover{gap:14px;color:#5fd0bd}
+
+
+/* Carril de progreso */
+.hs-rail{position:absolute;left:8vw;right:8vw;bottom:30px;display:flex;align-items:center;gap:22px;z-index:3}
+.hs-count{font-size:11px;letter-spacing:.2em;color:#8fa3bd;white-space:nowrap}
+.hs-count b{color:#fff;font-weight:500;font-size:15px}
+.hs-line{position:relative;flex:1;height:1px;background:rgba(255,255,255,.16)}
+.hs-line i{position:absolute;inset:0;background:linear-gradient(90deg,#12a08c,#5fd0bd);transform-origin:left;transform:scaleX(var(--hs-progress));box-shadow:0 0 12px rgba(95,208,189,.7)}
+
+/* Móvil */
+@media(max-width:800px){
+  .hs{min-height:560px}
+  .hs-track{gap:28px;padding:82px 22px 70px}
+  .hs-intro{width:80vw}
+  .hs-intro h2{font-size:clamp(34px,10vw,46px)}
+  .hs-intro p{font-size:14px}
+  .hs-service{display:flex;flex-direction:column;align-items:stretch;gap:14px;width:84vw;height:100%;justify-content:center}
+  .hs-image{height:clamp(130px,24vh,230px);flex:none;border-radius:20px}
+  .hs-number{font-size:84px;top:-.5em}
+  .hs-body .hs-tag{margin-bottom:10px}
+  .hs-body h3{font-size:clamp(25px,7.4vw,32px);margin-bottom:10px}
+  .hs-body>p{font-size:13.5px;line-height:1.55;margin-bottom:14px}
+  .hs-chips{gap:6px;margin-bottom:14px}.hs-chips span{padding:6px 10px;font-size:11px}
+  .hs-outcome{margin-bottom:14px;padding:10px 14px}.hs-outcome p{font-size:13px}
+  .hs-end{width:84vw}
+  .hs-rail{left:22px;right:22px;bottom:22px}
+}
+
+/* Movimiento reducido: carril deslizable sin fijar la pantalla */
+@media(prefers-reduced-motion:reduce){
+  .hs{height:auto;overflow-x:auto}
+  .hs-track{padding-block:96px 84px;height:auto;min-height:620px}
+  .hs-rail{display:none}
+  .hs-hint b::after{animation:none}
+}

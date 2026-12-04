@@ -1,7 +1,6 @@
 import { ActionLink } from '../ActionControls'
 import AromaticBackground from './AromaticBackground'
 
-// Propuesta de hero con fondo aromático animado. Solo se usa en /prueba mientras se valida.
 export default function AromaticHero() {
   return <section className="aroma-hero">
     <AromaticBackground />

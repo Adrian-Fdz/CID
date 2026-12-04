@@ -1,0 +1,53 @@
+/* Menú móvil: panel a pantalla completa que se abre con un círculo desde el botón, con enlaces que entran en cascada. */
+.nav-index,.nav-mobile-note{display:none}
+.menu-toggle .icon-close{display:none}
+
+@media(max-width:800px){
+  :root:root .brand,:root:root .menu-toggle{position:relative;z-index:3}
+
+  /* Botón: circular, con el icono girando entre hamburguesa y cruz. */
+  :root:root .menu-toggle{width:44px;height:44px;border-radius:50%;border-color:rgba(11,30,61,.16);background:rgba(247,244,238,.7);overflow:hidden}
+  .menu-toggle>svg{grid-area:1/1;transition:transform .55s cubic-bezier(.34,1.36,.4,1),opacity .3s}
+  .menu-toggle .icon-menu{display:block}
+  .menu-toggle .icon-close{display:block;opacity:0;transform:rotate(-90deg) scale(.5)}
+  .menu-toggle[aria-expanded=true] .icon-menu{opacity:0;transform:rotate(90deg) scale(.5)}
+  .menu-toggle[aria-expanded=true] .icon-close{opacity:1;transform:none}
+  :root:root .menu-toggle[aria-expanded=true]{background:#0f7b6c;border-color:#0f7b6c;color:#fff}
+
+  /* Panel */
+  :root:root .nav-links{display:flex;position:absolute;top:0;left:0;right:0;z-index:2;height:100vh;height:100dvh;box-sizing:border-box;padding:112px 28px calc(28px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;overflow-y:auto;overscroll-behavior:contain;
+    background:radial-gradient(120% 60% at 100% 0%,rgba(15,123,108,.14),transparent 62%),radial-gradient(90% 50% at 0% 100%,rgba(201,147,58,.14),transparent 60%),#f7f4ee;
+    box-shadow:none;visibility:hidden;pointer-events:none;
+    clip-path:circle(0 at calc(100% - 42px) 37px);
+    transition:clip-path .75s cubic-bezier(.77,0,.18,1),visibility 0s .75s}
+  :root:root .nav-links.is-open{visibility:visible;pointer-events:auto;clip-path:circle(150% at calc(100% - 42px) 37px);transition:clip-path .85s cubic-bezier(.77,0,.18,1),visibility 0s}
+
+  /* Enlaces */
+  :root:root .nav-links>a:not(.nav-mobile-cta){display:flex;align-items:baseline;gap:18px;max-width:none;padding:clamp(14px,2.6vh,22px) 0;border-bottom:1px solid rgba(11,30,61,.1);border-radius:0;background:transparent;
+    font-size:clamp(36px,11vw,54px);font-weight:400;letter-spacing:-.035em;line-height:1.05;text-transform:none;color:#0b1e3d}
+  :root:root .nav-links>a:not(.nav-mobile-cta)::after{display:none}
+  :root:root .nav-links>a:not(.nav-mobile-cta)::before{display:none}
+  .nav-index{display:flex;align-items:center;min-width:44px;font-size:11px;font-weight:500;letter-spacing:.22em;color:#c9933a;transform:translateY(-.6em)}
+  .nav-links>a.active .nav-label{color:#0f7b6c}
+  .nav-links>a.active .nav-index::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-radius:50%;background:#0f7b6c;box-shadow:0 0 8px rgba(15,123,108,.7)}
+  .nav-label{transition:transform .45s cubic-bezier(.22,1,.36,1),color .3s}
+  .nav-links>a:active .nav-label{transform:translateX(8px)}
+
+  /* CTA y firma */
+  :root:root .nav-links>a.nav-mobile-cta{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding:0 8px 0 26px;height:60px;border-radius:999px;background:#0b1e3d;color:#fff;font-size:15px;font-weight:500;letter-spacing:.01em;text-transform:none}
+  :root:root .nav-links>a.nav-mobile-cta>svg{width:44px;height:44px;padding:13px;border-radius:50%;background:#12a08c;color:#fff;box-sizing:border-box}
+  .nav-mobile-note{display:block;margin:20px 0 0;text-align:center;color:#617086;font-size:10px;letter-spacing:.3em;text-transform:uppercase}
+  .nav-links>a:first-child{margin-top:0}
+
+  /* Entrada en cascada */
+  .nav-links>a,.nav-links>p{opacity:0;transform:translateY(34px);transition:opacity .25s,transform .25s}
+  .nav-links.is-open>a,.nav-links.is-open>p{opacity:1;transform:none;transition:opacity .6s cubic-bezier(.22,1,.36,1) calc(.3s + var(--i,0)*.075s),transform .8s cubic-bezier(.22,1,.36,1) calc(.3s + var(--i,0)*.075s)}
+  .nav-links>a:not(.nav-mobile-cta){transform:translateY(34px)}
+  .nav-links.is-open>a:not(.nav-mobile-cta){transform:none}
+  /* Con el menú abierto, el header deja de pintar su propio fondo. */
+  .site-header.menu-open{background:transparent!important;border-bottom-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(max-width:800px) and (prefers-reduced-motion:reduce){
+  :root:root .nav-links,:root:root .nav-links.is-open{transition:none}
+  .nav-links>a,.nav-links>p,.nav-links.is-open>a,.nav-links.is-open>p,.menu-toggle>svg{transition:none!important}
+}

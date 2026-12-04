@@ -421,7 +421,7 @@ p{line-height:1.75;color:#617086}
 /* El header flota sobre el contenido en todas las paginas; Inicio y Prueba lo dejan sobre el hero y el resto reserva su altura. */
 .site-shell .site-header{position:fixed;top:0;left:0;right:0}
 .page-stage{padding-top:89px}
-.page-stage[data-route="/"]{padding-top:0}
+.page-stage:is([data-route="/"],[data-route="/inicio-prueba"]){padding-top:0}
 @media(max-width:800px){.site-shell.is-scrolled .site-header{background:rgba(247,244,238,.86);border-bottom-color:rgba(11,30,61,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}}
 .aroma-hero{min-height:clamp(680px,100svh,900px);padding-top:89px}
 @media(min-width:801px){

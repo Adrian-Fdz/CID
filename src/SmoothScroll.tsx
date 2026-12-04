@@ -8,9 +8,19 @@ import 'lenis/dist/lenis.css'
 gsap.registerPlugin(ScrollTrigger)
 let activeScroll: Lenis | null = null
 
+export function scrollToPosition(top: number) {
+  if (activeScroll) activeScroll.scrollTo(top, { immediate: true, force: true })
+  else window.scrollTo({ top, behavior: 'instant' })
+}
+
+// Desplazamiento animado con duración fija; si el usuario vuelve a hacer scroll, toma el control.
+export function scrollToAnimated(top: number, duration: number, onComplete?: () => void) {
+  if (activeScroll) activeScroll.scrollTo(top, { duration, easing: (t: number) => gsap.parseEase('power3.inOut')(t), force: true, onComplete })
+  else { window.scrollTo({ top, behavior: 'smooth' }); window.setTimeout(() => onComplete?.(), duration * 1000) }
+}
+
 export function scrollToTop() {
-  if (activeScroll) activeScroll.scrollTo(0, { immediate: true, force: true })
-  else window.scrollTo({ top: 0, behavior: 'instant' })
+  scrollToPosition(0)
 }
 
 export function scrollToElement(element: HTMLElement) {
