@@ -13,6 +13,14 @@ export function scrollToPosition(top: number) {
   else window.scrollTo({ top, behavior: 'instant' })
 }
 
+// Activa o desactiva la inercia de la rueda (Lenis) sin detener el scroll: desactivada, la rueda usa el scroll nativo.
+// Sirve para secciones fijas donde la inercia estorba. Recuerda el estado si Lenis se reconfigura.
+let wheelSmoothing = true
+export function setSmoothWheel(enabled: boolean) {
+  wheelSmoothing = enabled
+  if (activeScroll) activeScroll.options.smoothWheel = enabled
+}
+
 // Desplazamiento animado con duración fija; si el usuario vuelve a hacer scroll, toma el control.
 export function scrollToAnimated(top: number, duration: number, onComplete?: () => void) {
   if (activeScroll) activeScroll.scrollTo(top, { duration, easing: (t: number) => gsap.parseEase('power3.inOut')(t), force: true, onComplete })
@@ -41,6 +49,7 @@ export default function SmoothScroll() {
       if (!preference.matches) {
         instance = new Lenis({ lerp: .055, wheelMultiplier: .8, smoothWheel: true, syncTouch: false, anchors: true })
         instance.on('scroll', ScrollTrigger.update)
+        instance.options.smoothWheel = wheelSmoothing
         activeScroll = instance
       }
     }

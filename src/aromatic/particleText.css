@@ -1,0 +1,15 @@
+.aroma-text-particles {
+  position: absolute;
+  display: none;
+  z-index: 1;
+  pointer-events: none;
+  background: transparent;
+}
+
+@media screen and (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  .has-particle-type > .aroma-text-particles { display: block; }
+  .has-particle-type .aroma-text-content,
+  .has-particle-type .aroma-text-content * {
+    -webkit-text-fill-color: transparent;
+  }
+}

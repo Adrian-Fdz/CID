@@ -19,6 +19,12 @@
 
 .aroma-hero .hero-copy { max-width: 720px; }
 
+.aroma-text-content { display: contents; }
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .aroma-text-content { display: flow-root; }
+}
+
 .aromatic-background {
   position: absolute;
   inset: 0;

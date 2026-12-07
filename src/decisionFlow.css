@@ -1,0 +1,199 @@
+.df {
+  background: #f6f4eb;
+  color: #10293a;
+  padding-block: clamp(44px, 4.4vw, 72px);
+  scroll-margin-top: 86px;
+}
+.df h2 {
+  color: inherit;
+  font-size: clamp(36px, 4.8vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -.045em;
+  margin: 0 0 clamp(21px, 3vw, 42px);
+}
+.df h2 em { color: #256454; }
+.df-steps {
+  --df-gap: clamp(8px, 1vw, 16px);
+  --df-pad: clamp(16px, 1.85vw, 29px);
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--df-gap);
+  margin: 0;
+  padding: 0;
+}
+.df-step {
+  --df-tone: #286352;
+  --df-line: #28635243;
+  --df-wash: #e8ede3;
+  --df-ink-fill: #28635210;
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  gap: clamp(18px, 2.15vw, 29px);
+  padding: var(--df-pad);
+  border-radius: 3px 22px 3px 3px;
+  background: var(--df-wash);
+  position: relative;
+  min-width: 0;
+}
+.df-step[data-step="02"] { --df-wash: #e1ebe6; }
+.df-step[data-step="03"] { --df-wash: #f0e8d5; --df-tone: #815b2a; --df-line: #815b2a50; --df-ink-fill: #815b2a1b; }
+.df-step[data-step="04"] { --df-wash: #e2e9ea; --df-tone: #355e68; --df-line: #355e6854; --df-ink-fill: #355e6818; }
+.df-illustration {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  color: var(--df-tone);
+}
+.df-illustration::before {
+  content: "";
+  position: absolute;
+  inset: 50% 24px auto 54px;
+  border-top: 1px solid var(--df-line);
+}
+.df-mark {
+  position: relative;
+  isolation: isolate;
+  width: 53px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--df-line);
+  border-radius: 50%;
+  background: var(--df-ink-fill);
+}
+.df-mark::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--df-line);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.df-step-number {
+  position: relative;
+  font-size: 12px;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+}
+.df-pulse { display: none; }
+.df-step h3 {
+  color: inherit;
+  font-size: clamp(22px, 2.2vw, 35px);
+  line-height: 1.08;
+  margin: 0 0 6px;
+}
+.df .df-step p {
+  color: #3e554d;
+  margin: 0;
+  font-size: clamp(15px, 1.17vw, 18px);
+  line-height: 1.32;
+  max-width: 23ch;
+}
+.df-step:last-child {
+  --df-tone: #f1d5a2;
+  --df-line: #f1d5a26b;
+  --df-wash: #21584e;
+  --df-ink-fill: #f1d5a216;
+  color: #f8f4e7;
+}
+.df .df-step:last-child p { color: #eff3e9; }
+.df-link {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 15px 0 0 auto;
+  color: #21584e;
+  border-bottom: 1px solid;
+}
+.df-link:focus-visible { outline: 2px solid #9c6c2e; outline-offset: 4px; }
+@media (max-width: 1000px) {
+  .df-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .df-step { grid-column: span 2; }
+  .df-step:nth-last-child(-n+2) { grid-column: span 3; }
+}
+@media (max-width: 660px) {
+  .df h2 { font-size: clamp(33px, 8.5vw, 48px); max-width: 16ch; }
+  .df-steps { grid-template-columns: 1fr; }
+  .df-step,.df-step:nth-last-child(-n+2) {
+    grid-column: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 15px;
+    border-top-right-radius: 14px;
+  }
+  .df-illustration { flex: none; width: auto; }
+  .df-illustration::before, .df-step-number { display: none; }
+  .df-mark { width: 40px; height: 40px; }
+  .df-mark svg { width: 22px; height: 22px; }
+  .df-step h3 { margin-bottom: 3px; }
+  .df .df-step p { max-width: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .df-mark::after { transition: opacity .25s ease; }
+  .df-step:hover .df-mark::after { opacity: .7; }
+  .df-step[data-step="01"]:hover .df-icon { animation: df-aim .48s ease both; }
+  .df-step[data-step="02"]:hover .df-icon { animation: df-search .55s ease both; }
+  .df-step[data-step="03"]:hover .df-icon { animation: df-sample .58s ease both; }
+  .df-step[data-step="04"]:hover .df-icon { animation: df-measure .55s ease both; transform-origin: center bottom; }
+  .df-step[data-step="05"]:hover .df-icon { animation: df-stamp .5s ease both; }
+  @keyframes df-aim { 48% { scale: .84; } 75% { scale: 1.08; } }
+  @keyframes df-search { 40% { translate: 4px -3px; } 68% { translate: -2px 1px; } }
+  @keyframes df-sample { 38% { rotate: -12deg; } 66% { rotate: 8deg; } }
+  @keyframes df-measure { 28% { scale: 1 .55; } 68% { scale: 1 1.22; } }
+  @keyframes df-stamp { 35% { scale: 1.14; translate: 0 -2px; } 70% { scale: .92; translate: 0 2px; } }
+  .df-link svg { transition: translate .2s ease; }
+  .df-link:is(:hover, :focus-visible) svg { translate: 3px -3px; }
+
+  @media (min-width: 1001px) {
+    .df-step { --df-pulse-time: 0ms; }
+    .df-step[data-step="02"] { --df-pulse-time: 360ms; }
+    .df-step[data-step="03"] { --df-pulse-time: 720ms; }
+    .df-step[data-step="04"] { --df-pulse-time: 1080ms; }
+    .df-step[data-step="05"] { --df-pulse-time: 1440ms; }
+    .df-pulse {
+      display: block;
+      position: absolute;
+      z-index: 2;
+      top: calc(50% - 2px);
+      left: 26px;
+      width: 38px;
+      height: 4px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, transparent, #d39945, #fff1c2 88%);
+      filter: drop-shadow(0 0 5px #d4a354);
+      transform: translateX(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .df-steps.df-in-view .df-step:not(:last-child) .df-pulse { animation: df-travel 390ms linear var(--df-pulse-time) both; }
+    .df-steps.df-in-view .df-mark::after { animation: df-ring .68s ease-out var(--df-pulse-time) backwards; }
+    .df-steps.df-in-view .df-step:last-child { animation: df-arrival .88s ease-out var(--df-pulse-time) both; }
+    @keyframes df-travel {
+      0% { opacity: 0; left: 26px; }
+      15%, 85% { opacity: 1; }
+      100% { opacity: 0; left: calc(100% + 2 * var(--df-pad) + var(--df-gap) + 26px); }
+    }
+  }
+  @media (max-width: 1000px) {
+    .df-step.df-in-view .df-mark::after { animation: df-ring .68s ease-out backwards; }
+    .df-step.df-in-view:last-child { animation: df-arrival .88s ease-out both; }
+  }
+  @keyframes df-ring {
+    from { opacity: 0; scale: .9; }
+    24% { opacity: .9; border-color: #d7a958; }
+    to { opacity: 0; scale: 1.32; }
+  }
+  @keyframes df-arrival {
+    0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+    27% { box-shadow: inset 0 0 0 1px #eac887, inset 0 0 40px #eac88735; }
+  }
+}

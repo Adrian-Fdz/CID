@@ -1,0 +1,61 @@
+.cj { --cj-pin-top:94px; background:#f6f4eb; color:#102740; padding-block:clamp(64px,8vw,140px); scroll-margin-top:var(--cj-pin-top); }
+.cj-head { margin-bottom:clamp(12px,2svh,22px); }
+.cj h2 { margin:12px 0 0; font-size:clamp(36px,min(4.4vw,7.15svh),72px); line-height:.96; }
+.cj h2 em { display:block; }
+.cj-head p { margin:10px 0 0; max-width:58ch; font-size:clamp(15px,min(1.25vw,2.7svh),18px); line-height:1.38; }
+.cj-track { display:grid; grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); gap:8%; align-items:start; }
+.cj-stage {
+  position:sticky; top:var(--cj-pin-top);
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  height:min(calc(100svh - var(--cj-pin-top) - 20px),clamp(520px,55vw,750px));
+}
+.cj-photos { position:relative; overflow:hidden; background:#d9dfd3; }
+.cj-photos img,.cj-mobile-photo img { width:100%; height:100%; object-fit:cover; }
+.cj-photos img { position:absolute; inset:0; opacity:0; transform:scale(1.06); transition:opacity .55s,transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.cj-photos img[data-active=true] { opacity:1; transform:scale(var(--journey-zoom,1)); }
+.cj-photo-sniff-tests { object-position:50% 39%; }
+.cj-folio { position:absolute; bottom:16px; left:18px; padding:5px 12px; background:#fbf8ee; color:#254c42; font-variant-numeric:tabular-nums; }
+.cj-folio small { color:#52645c; }
+.cj-index { display:flex; position:relative; gap:3px; padding-top:5px; }
+.cj-index::before { content:''; position:absolute; inset:0 0 auto; height:3px; background:#b58a44; transform:scaleX(var(--journey-progress,0)); transform-origin:left; }
+.cj-index a { flex:1; display:grid; place-items:center; min-height:44px; font-variant-numeric:tabular-nums; color:#405c52; border-bottom:1px solid #b9c8bc; }
+.cj-index a:is([aria-current],:hover,:focus-visible) { background:#214e44; color:white; }
+.cj-index a { align-content:center; text-align:center; gap:2px; padding:6px 3px; font-size:14px; line-height:1.15; }
+.cj-index small { font-size:10px; letter-spacing:.08em; }
+.cj-chapters article { display:grid; align-content:center; min-height:clamp(300px,54vh,560px); padding:40px 0; border-top:1px solid #b9c8bc; scroll-margin-top:var(--cj-pin-top); }
+.cj-label { display:flex; align-items:center; gap:12px; color:#79602b; font-size:12px; font-weight:600; letter-spacing:.12em; }
+.cj-label i { width:36px; height:1px; background:currentColor; }
+.cj h3 { font-size:clamp(39px,4.5vw,78px); line-height:1; margin:22px 0 14px; }
+.cj-copy p { max-width:32ch; font-size:clamp(18px,1.6vw,24px); line-height:1.4; margin:0; }
+.cj dl { margin:24px 0 0; padding-left:14px; border-left:2px solid #b58a44; }
+.cj dt { color:#316553; font-weight:600; }
+.cj dd { color:#516375; margin:4px 0 0; max-width:39ch; }
+.cj-more { display:flex; width:fit-content; gap:25px; align-items:center; padding:12px 0; margin:35px 0 0 auto; border-bottom:1px solid; color:#21584e; font-size:20px; }
+.cj-mobile-photo { display:none; }
+@media(min-width:801px) and (max-width:1100px) and (max-height:690px) {
+ .cj h2 { font-size:clamp(34px,3.85vw,41px); }
+ .cj-index a { font-size:12px; }
+ .cj-index small { display:none; }
+}
+@media(max-width:800px),(max-height:570px) {
+ .cj-head,.cj-track { display:block; }
+ .cj h2 { font-size:clamp(40px,10vw,76px); }
+ .cj-head { margin-bottom:28px; }
+ .cj-stage { position:static; display:block; height:auto; }
+ .cj-photos { display:none; }
+ .cj-index { margin-bottom:26px; }
+ .cj-chapters article { min-height:0; padding:0 0 38px; scroll-margin-top:90px; border:0; }
+ .cj-mobile-photo { display:block; aspect-ratio:1.55; overflow:hidden; margin-bottom:20px; }
+ .cj-mobile-photo img { display:block; }
+ .cj h3 { margin-top:12px; }
+ .cj-more { margin-top:0; }
+}
+@supports (animation-timeline:view()) {
+ @media(prefers-reduced-motion:no-preference) {
+  .cj-copy { animation:cj-enter linear both; animation-timeline:view(); animation-range:entry 0% cover 30%; }
+  @keyframes cj-enter { from { transform:translateY(22px); opacity:.65; } to { transform:none; opacity:1; } }
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ .cj-photos img,.cj-photos img[data-active=true] { transition:none; transform:none; }
+}
