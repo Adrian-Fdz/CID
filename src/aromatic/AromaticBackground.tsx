@@ -5,47 +5,51 @@ import './aromatic.css'
 
 export default function AromaticBackground() {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const poster = useRef<HTMLImageElement>(null)
+  const [started, setStarted] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [useScene, setUseScene] = useState(false)
   const [fallback, setFallback] = useState(false)
+
   useEffect(() => {
     const element = canvas.current
-    const image = poster.current
-    if (!element || !image) return
+    if (!element) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    let active = true
-    let starting = false
-    let frame = 0
-    let dispose: (() => void) | undefined
-    const start = () => {
-      if (reduced.matches || starting) return
-      starting = true
-      // Download the renderer in parallel, then let the decoded poster paint before starting WebGL.
-      void Promise.all([import('./scene'), image.decode().catch(() => {})])
-        .then(([{ mountSilk }]) => {
-          if (!active) return
-          frame = requestAnimationFrame(() => {
-            frame = requestAnimationFrame(() => {
-              dispose = mountSilk(element, setFallback)
-            })
-          })
-        })
-        .catch(() => { if (active && !reduced.matches) setFallback(true) })
+    let visible = false
+    const sync = () => {
+      const play = visible && !document.hidden && !reduced.matches
+      if (play) setStarted(true)
+      setPlaying(play)
     }
-    reduced.addEventListener('change', start)
-    start()
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    })
+    observer.observe(element.closest('.aroma-hero') ?? element)
+    reduced.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
     return () => {
-      active = false
-      cancelAnimationFrame(frame)
-      reduced.removeEventListener('change', start)
-      dispose?.()
+      observer.disconnect()
+      reduced.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
     }
   }, [])
 
+  useEffect(() => {
+    const element = canvas.current
+    if (!element || !useScene) return
+    let active = true
+    let dispose: (() => void) | undefined
+    void import('./scene').then(({ mountSilk }) => {
+      if (active) dispose = mountSilk(element, setFallback)
+    }).catch(() => { if (active) setFallback(true) })
+    return () => { active = false; dispose?.() }
+  }, [useScene])
+
   return <div className="aromatic-background" aria-hidden="true">
-    <div className="aroma-stage" data-fallback={fallback}>
+    <div className="aroma-stage" data-fallback={fallback && playing}>
       <canvas ref={canvas} />
-      <img ref={poster} src={firstFrame} alt="" fetchPriority="high" draggable={false} />
-      {fallback && <SilkPlayback />}
+      <img src={firstFrame} alt="" fetchPriority="high" draggable={false} />
+      {started && !useScene && <SilkPlayback playing={playing} onUnavailable={() => setUseScene(true)} />}
     </div>
   </div>
 }

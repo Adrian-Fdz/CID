@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { silkPlaybackRate } from './motion'
 import mobileVideo from './seda-fluida.webm'
 import desktopVideo from './seda-fluida-hd.webm'
@@ -22,9 +22,9 @@ function hasTransparency(video: HTMLVideoElement) {
   return transparent && drawn
 }
 
-export default function SilkPlayback() {
+export default function SilkPlayback({ playing, onUnavailable }: { playing: boolean; onUnavailable: () => void }) {
   const [compact, setCompact] = useState(() => matchMedia(phone).matches)
-  const [unavailable, setUnavailable] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const media = matchMedia(phone)
     const update = () => setCompact(media.matches)
@@ -32,21 +32,29 @@ export default function SilkPlayback() {
     return () => media.removeEventListener('change', update)
   }, [])
 
-  if (unavailable) return null
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    if (!playing) { video.pause(); return }
+    if (video.readyState < 2) return
+    void video.play().catch(error => { if (error.name !== 'AbortError') onUnavailable() })
+  }, [playing, compact, onUnavailable])
+
   const source = compact ? mobileVideo : desktopVideo
 
-  return <video key={source} className="aroma-loop" src={source} muted playsInline loop autoPlay
+  return <video ref={videoRef} key={source} className="aroma-loop" src={source} muted playsInline loop
     disablePictureInPicture preload="auto" tabIndex={-1}
-    onError={() => setUnavailable(true)}
+    onError={onUnavailable}
     onLoadedData={event => {
       const video = event.currentTarget
       video.playbackRate = silkPlaybackRate
       // A browser can decode WebM while dropping the alpha channel.
       if (!hasTransparency(video)) {
-        setUnavailable(true)
+        onUnavailable()
         return
       }
-      void video.play().then(() => video.classList.add('is-ready'), () => setUnavailable(true))
+      video.classList.add('is-ready')
+      if (playing) void video.play().catch(error => { if (error.name !== 'AbortError') onUnavailable() })
     }}
   />
 }

@@ -174,7 +174,6 @@ export function mountSilk(canvas: HTMLCanvasElement, showFallback: (visible: boo
   let last = 0
   let next = 0
   let time = 0
-  let resumeTimer = 0
   let pixelWidth = canvas.width, pixelHeight = canvas.height, pixelRatio = 1
   const interval = 1000 / 30
   const render = (now: number) => {
@@ -194,7 +193,7 @@ export function mountSilk(canvas: HTMLCanvasElement, showFallback: (visible: boo
     last = next = 0
     if (unavailable || reduced.matches) canvas.classList.remove('is-ready')
     showFallback(unavailable && !reduced.matches && visible && !document.hidden)
-    if (!visible || document.hidden || unavailable || reduced.matches || resumeTimer) return
+    if (!visible || document.hidden || unavailable || reduced.matches) return
     try {
       gl ??= getSilkContext(canvas)
       if (gl) {
@@ -219,25 +218,8 @@ export function mountSilk(canvas: HTMLCanvasElement, showFallback: (visible: boo
     pixelHeight = Math.max(1, Math.round(height*ratio))
     pixelRatio = pixelWidth / Math.max(1, width)
   })
-  // Keep the last composited frame during a gesture. Resume from its scene time
-  // so neither the folds nor the light trails jump when scrolling settles.
-  const onScroll = () => {
-    if (unavailable || reduced.matches || document.hidden) return
-    cancelAnimationFrame(frame)
-    clearTimeout(resumeTimer)
-    resumeTimer = window.setTimeout(() => {
-      resumeTimer = 0
-      sync()
-    }, 140)
-  }
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
-    if (visible) window.addEventListener('scroll', onScroll, { passive: true })
-    else {
-      window.removeEventListener('scroll', onScroll)
-      clearTimeout(resumeTimer)
-      resumeTimer = 0
-    }
     sync()
   })
   const lost = (event: Event) => {
@@ -260,8 +242,6 @@ export function mountSilk(canvas: HTMLCanvasElement, showFallback: (visible: boo
   canvas.addEventListener('webglcontextrestored', restored)
   return () => {
     cancelAnimationFrame(frame)
-    clearTimeout(resumeTimer)
-    window.removeEventListener('scroll', onScroll)
     resize.disconnect()
     visibility.disconnect()
     images.forEach(image => {

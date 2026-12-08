@@ -25,7 +25,7 @@ export default function ClientGallery() {
         <div className="cg-track">
           {[false, true].map(duplicate => <ul key={String(duplicate)} className="cg-strip" data-duplicate={duplicate}
             aria-hidden={duplicate || undefined} aria-label={duplicate ? undefined : 'Logotipos de las marcas'}>
-            {brands.map(brand => <li key={brand.name}><img src={brand.src} alt={duplicate ? '' : brand.name} decoding="async" /></li>)}
+            {brands.map(brand => <li key={brand.name}><img src={brand.src} alt={duplicate ? '' : brand.name} loading="lazy" decoding="async" /></li>)}
           </ul>)}
         </div>
       </div>

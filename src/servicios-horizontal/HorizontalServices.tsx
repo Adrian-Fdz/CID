@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ActionLink } from '../ActionControls'
-import { scrollToAnimated, setSmoothWheel } from '../SmoothScroll'
+import { scrollToAnimated } from '../SmoothScroll'
 import { services } from '../homeContent'
 import './horizontal-services.css'
 
@@ -49,7 +49,6 @@ export default function HorizontalServices() {
           anticipatePin: 1,
           invalidateOnRefresh: true,
           // Con la sección fija, la rueda usa el scroll nativo (sin la inercia del resto del sitio).
-          onToggle: self => setSmoothWheel(!self.isActive),
           onUpdate: self => section.style.setProperty('--hs-progress', self.progress.toFixed(4)),
         },
       })
@@ -104,7 +103,6 @@ export default function HorizontalServices() {
     ScrollTrigger.addEventListener('scrollEnd', settle)
     return () => {
       ScrollTrigger.removeEventListener('scrollEnd', settle)
-      setSmoothWheel(true)
       ctx.revert()
     }
   }, [animated])
