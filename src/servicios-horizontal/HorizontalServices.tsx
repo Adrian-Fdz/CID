@@ -58,7 +58,11 @@ export default function HorizontalServices() {
         const image = panel.querySelector('.hs-image img')
         if (image) gsap.fromTo(image, { xPercent: -5 }, { xPercent: 5, ease: 'none', scrollTrigger: { trigger: panel, containerAnimation: move, start: 'left right', end: 'right left', scrub: true } })
         const reveal = panel.querySelectorAll('.hs-reveal')
-        gsap.fromTo(reveal, { y: 36, opacity: 0 }, { y: 0, opacity: 1, ease: 'power3.out', stagger: 0.07, duration: 0.8, scrollTrigger: { trigger: panel, containerAnimation: move, start: 'left 82%', toggleActions: 'play none none reverse' } })
+        // El primer panel ya está en pantalla cuando la sección entra: se revela por scroll vertical, no por el carril horizontal.
+        const revealTrigger = index === 0
+          ? { trigger: section, start: 'top 80%', toggleActions: 'play none none reverse' }
+          : { trigger: panel, containerAnimation: move, start: 'left 82%', toggleActions: 'play none none reverse' }
+        gsap.fromTo(reveal, { y: 36, opacity: 0 }, { y: 0, opacity: 1, ease: 'power3.out', stagger: 0.07, duration: 0.8, scrollTrigger: revealTrigger })
         ScrollTrigger.create({
           trigger: panel,
           containerAnimation: move,
