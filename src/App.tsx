@@ -338,7 +338,8 @@ export default function App() {
   const shell = useRef<HTMLDivElement>(null)
   const [introActive, setIntroActive] = useState(false)
   const headerState = useHeaderState(shell, pathname, introActive)
-  return <div className={`site-shell ${headerState}`} data-nav-theme={pathname.replace(/\/$/, '') === '/nosotros' ? 'laboratorio' : undefined} ref={shell}>
+  const navTheme = pathname === '/' ? 'inicio' : pathname.replace(/\/$/, '') === '/nosotros' ? 'laboratorio' : undefined
+  return <div className={`site-shell ${headerState}`} data-nav-theme={navTheme} ref={shell}>
     <PageLoadIntro enabled={pathname !== '/'} onActiveChange={setIntroActive} />
     <Header />
     <AnimatedPages />

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { silkPlaybackRate } from './motion'
 import mobileVideo from './seda-fluida.webm'
 import desktopVideo from './seda-fluida-hd.webm'
 
@@ -47,7 +46,7 @@ export default function SilkPlayback({ playing, onUnavailable }: { playing: bool
     onError={onUnavailable}
     onLoadedData={event => {
       const video = event.currentTarget
-      video.playbackRate = silkPlaybackRate
+      // The slow silk movement is baked into the 30 fps loop.
       // A browser can decode WebM while dropping the alpha channel.
       if (!hasTransparency(video)) {
         onUnavailable()
