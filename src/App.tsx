@@ -7,7 +7,7 @@ import ClientGallery from './ClientGallery'
 import DecisionFlow from './DecisionFlow'
 import ConsumerJourney from './ConsumerJourney'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, ChevronDown, Instagram, Linkedin, Mail, Menu, MessageCircle, Phone, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { images } from './assets'
 import { CONTACT } from './contact'
@@ -15,9 +15,8 @@ import CidWordmark from './CidWordmark'
 import { ActionLink, ActionContent } from './ActionControls'
 import AromaticHero from './aromatic/AromaticHero'
 import KeyFigures from './KeyFigures'
-import { useParticleText } from './aromatic/useParticleText'
-import { scrollToElement, scrollToTop } from './SmoothScroll'
-import americasMap from './americas-map.svg'
+import AboutPage from './AboutPage'
+import { scrollToTop } from './SmoothScroll'
 import { services, consumerMethods } from './homeContent'
 
 const HorizontalServices = lazy(() => import('./servicios-horizontal/HorizontalServices'))
@@ -155,12 +154,6 @@ function ClosingCTA() {
   </section>
 }
 
-function ParticleCopy({ className, children }: { className?: string, children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useParticleText(ref)
-  return <div className={`particle-copy ${className ?? ''}`} ref={ref}>{children}</div>
-}
-
 function HomePage() {
   return <>
     <AromaticHero eyebrow="PRUEBAS SENSORIALES Y ESTUDIOS CON CONSUMIDORES"
@@ -185,21 +178,6 @@ function HomePage() {
     <ClosingCTA />
   </>
 }
-
-const history = [
-  ['Años 90', 'Fundación en Ciudad de México.'],
-  ['Evolución', 'De estudios con consumidores a consultoría sensorial.'],
-  ['Expansión', 'Alianzas y proyectos en América Latina.'],
-  ['Hoy', '30+ años, presencia en 8 países y proyectos a la medida.'],
-]
-
-const beliefStories = [
-  { number: '01', title: 'Escuchar el contexto', text: 'La percepción ocurre en la vida real. El lenguaje y las experiencias de las personas ayudan a formular mejores preguntas.', image: images.consumers, alt: 'Personas compartiendo su experiencia con productos' },
-  { number: '02', title: 'Medir lo sensorial', text: 'Aromas, sabores y atributos se observan con protocolos que permiten comparar experiencias de forma consistente.', image: images.sensory, alt: 'Participantes evaluando muestras sensoriales' },
-  { number: '03', title: 'Traducir los hallazgos', text: 'La lectura conjunta de personas y datos convierte resultados en criterios útiles para decidir sobre un producto.', image: images.analysis, alt: 'Investigadores analizando resultados y muestras' },
-]
-
-const presenceCountries = ['México', 'Estados Unidos', 'Guatemala', 'Colombia', 'Perú', 'Brasil', 'Chile', 'Argentina']
 
 const serviceGroups = [
   { label: 'Estudios con consumidores', items: consumerMethods.map(({ id, title }) => ({ id, title })) },
@@ -257,23 +235,6 @@ function ContactForm() {
   </form>
 }
 
-function AboutPage() {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (hash !== '#contacto') return
-    const timer = window.setTimeout(() => { const target = document.getElementById('contacto'); if (target) scrollToElement(target) }, 100)
-    return () => window.clearTimeout(timer)
-  }, [hash])
-  return <>
-    <section className="page-hero about-hero"><ParticleCopy className="container about-hero-inner"><SectionTag>CID CONSULTORES</SectionTag><div className="aroma-text-content"><h1>Más de 30 años<br /><em>entendiendo percepción.</em></h1><p>CID nació en Ciudad de México con una especialización inusual: entender cómo las personas perciben aromas, sabores y productos, y convertir ese conocimiento en decisiones útiles para las marcas.</p></div><div className="about-hero-photo"><img src={images.consumers} alt="Grupo de consumidores conversando sobre productos" /></div></ParticleCopy></section>
-    <section className="section history-section"><div className="container"><div className="section-heading"><SectionTag>UNA HISTORIA DE ESPECIALIZACIÓN</SectionTag><h2>Experiencia que evoluciona<br /><em>con cada pregunta.</em></h2></div><div className="history-grid">{history.map(([period, text], i) => <div className="history-item" key={period}><span>{String(i + 1).padStart(2, '0')}</span><h3>{period}</h3><p>{text}</p></div>)}</div></div></section>
-    <section className="section belief-section"><div className="container"><div className="belief-heading"><SectionTag>UNA FORMA DE MIRAR</SectionTag><h2>La percepción se entiende desde <em>más de un ángulo.</em></h2><p>En CID conectamos la voz del consumidor, la evaluación sensorial y el análisis para comprender qué hay detrás de una preferencia.</p></div><div className="belief-grid">{beliefStories.map((story) => <article className="belief-story" key={story.number}><div className="belief-photo"><img src={story.image} alt={story.alt} loading="lazy" /></div><div className="belief-story-heading"><span>{story.number}</span><h3>{story.title}</h3></div><p>{story.text}</p></article>)}</div></div></section>
-    <section className="section founder-section"><div className="container founder-grid"><div className="founder-image"><img src={images.perfume} alt="Manos evaluando materias primas y tiras olfativas" loading="lazy" /><span>IMAGEN CONCEPTUAL / OFICIO SENSORIAL</span></div><div className="founder-copy"><SectionTag>LA VISIÓN DETRÁS DE CID</SectionTag><h2>Una vida dedicada a entender <em>los sentidos.</em></h2><h3>José Luis</h3><span className="founder-role">FUNDADOR Y PERFUMISTA SENIOR</span><p>Con más de 50 años de experiencia en perfumería y sabores, José Luis ha construido una trayectoria alrededor de la evaluación sensorial, las materias primas y el entendimiento del consumidor.</p><p>Su visión dio origen a CID: combinar rigor científico, experiencia sensorial y criterio estratégico.</p></div></div></section>
-    <section className="section presence-section"><div className="container"><div className="presence-heading"><SectionTag>PRESENCIA</SectionTag><h2>Conocimiento local.<br /><em>Perspectiva regional.</em></h2><p>Una mirada nacida en Ciudad de México y enriquecida por proyectos en distintos mercados de América.</p></div><div className="presence-layout"><div className="presence-map"><img src={americasMap} alt="Mapa de América con México, Estados Unidos, Guatemala, Colombia, Perú, Brasil, Chile y Argentina destacados" loading="lazy" /><span>ORIGEN EN CIUDAD DE MÉXICO</span></div><div className="presence-list"><strong>08</strong><span>PAÍSES EN NUESTRA TRAYECTORIA</span><div className="country-list">{presenceCountries.map((country, index) => <div key={country}><small>{String(index + 1).padStart(2, '0')}</small><span>{country}</span></div>)}</div></div></div></div></section>
-    <section className="section contact-section" id="contacto"><div className="container contact-grid"><div className="contact-copy"><SectionTag>CONTACTO</SectionTag><h2>Hablemos de tu <em>próximo proyecto.</em></h2><p>Cuéntanos qué necesitas entender. Te ayudaremos a definir la mejor forma de investigarlo.</p><div className="contact-channels"><span>TAMBIÉN PUEDES ESCRIBIRNOS</span><a href={`mailto:${CONTACT.email}`}><Mail size={18} />{CONTACT.email}</a><a href={CONTACT.phoneHref}><Phone size={18} />{CONTACT.phone}</a><a href={CONTACT.whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={18} />WhatsApp</a><a href={CONTACT.instagram} target="_blank" rel="noreferrer"><Instagram size={18} />{CONTACT.instagramHandle}</a><a href={CONTACT.linkedin} target="_blank" rel="noreferrer"><Linkedin size={18} />{CONTACT.linkedinLabel}</a><p>{CONTACT.city}</p></div></div><ContactForm /></div></section>
-  </>
-}
-
 function AnimatedPages() {
   const location = useLocation()
   const [displayLocation, setDisplayLocation] = useState(location)
@@ -316,7 +277,7 @@ function AnimatedPages() {
       <Routes location={displayLocation}>
         <Route path="/" element={<HomePage />} />
         <Route path="/servicios" element={<ServicesExplorer />} />
-        <Route path="/nosotros" element={<AboutPage />} />
+        <Route path="/nosotros" element={<AboutPage><ContactForm /></AboutPage>} />
         <Route path="/privacidad" element={<PrivacyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
@@ -377,7 +338,7 @@ export default function App() {
   const shell = useRef<HTMLDivElement>(null)
   const [introActive, setIntroActive] = useState(false)
   const headerState = useHeaderState(shell, pathname, introActive)
-  return <div className={`site-shell ${headerState}`} ref={shell}>
+  return <div className={`site-shell ${headerState}`} data-nav-theme={pathname.replace(/\/$/, '') === '/nosotros' ? 'laboratorio' : undefined} ref={shell}>
     <PageLoadIntro enabled={pathname !== '/'} onActiveChange={setIntroActive} />
     <Header />
     <AnimatedPages />
