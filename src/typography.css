@@ -8,13 +8,12 @@
 
 :root{--font-main:Jost,"Helvetica Neue",Arial,sans-serif}
 :root:root,:root:root body,:root:root button,:root:root input,:root:root textarea,:root:root select,
-:root:root .brand-experiments,:root:root .action-caption,:root:root .action-roll,:root:root .glide-label,:root:root .site-header,:root:root .nav-links a{font-family:var(--font-main)}
+:root:root .action-caption,:root:root .action-roll,:root:root .glide-label,:root:root .site-header,:root:root .nav-links a{font-family:var(--font-main)}
 
 /* Títulos y cifras destacadas: mismo tamaño que antes; font-size-adjust iguala la altura de x con la serif anterior. */
-:root:root h1,:root:root h2,:root:root h3,:root:root .stat strong,:root:root .service-row-title,:root:root .presence-center,
-:root:root .presence-list>strong,:root:root .flow-example>p,:root:root .clients-proof dt,
-:root:root .brand-experiments h2,:root:root .brand-experiments h3{font-family:var(--font-main);font-weight:400;letter-spacing:-.032em;font-size-adjust:.5}
-:root:root h1 em,:root:root h2 em,:root:root h3 em,:root:root .brand-experiments h3 em{font-family:var(--font-main);font-style:normal;font-weight:400}
+:root:root h1,:root:root h2,:root:root h3,
+:root:root .presence-list>strong,
+:root:root h1 em,:root:root h2 em,:root:root h3 em{font-family:var(--font-main);font-style:normal;font-weight:400}
 
 /* Etiquetas y menú: mayúsculas con espaciado amplio. */
 :root:root .section-tag{letter-spacing:.3em}

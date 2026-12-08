@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ActionLink } from './ActionControls'
@@ -8,12 +8,6 @@ import './notFound.css'
 export default function NotFoundPage() {
   const sample = useRef<HTMLDivElement>(null)
   useParticleText(sample, true)
-
-  useEffect(() => {
-    const title = document.title
-    document.title = 'Página no encontrada | CID Consultores'
-    return () => { document.title = title }
-  }, [])
 
   return <section className="not-found" aria-labelledby="not-found-title">
     <div className="container not-found-layout">

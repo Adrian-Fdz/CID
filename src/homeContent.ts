@@ -1,17 +1,4 @@
 import { images } from './assets'
-import client01 from './assets/client-logos/client-01.png'
-import colgateLogo from './assets/client-logos/colgate.png'
-import givaudanLogo from './assets/client-logos/givaudan.png'
-import iffLogo from './assets/client-logos/iff.png'
-import jafraLogo from './assets/client-logos/jafra.png'
-import lorealLogo from './assets/client-logos/loreal.png'
-import pgLogo from './assets/client-logos/pg.png'
-import client08 from './assets/client-logos/client-08.png'
-import firmenichLogo from './assets/client-logos/firmenich.png'
-import saborTealLogo from './assets/client-logos/sabor-2026-teal.png'
-import client11 from './assets/client-logos/client-11.png'
-import client12 from './assets/client-logos/client-12.png'
-import saborRedLogo from './assets/client-logos/sabor-2026-red.png'
 
 export const services = [
   {
@@ -130,8 +117,6 @@ export const consumerMethods = [
 
 export const consumerUses = ['Validación de producto', 'Benchmark competitivo', 'Preferencia', 'Comprensión del consumidor']
 
-export const flowExample = '¿Podemos reducir el costo de una fragancia sin que el consumidor lo note?'
-
 export const flowSteps = [
   {
     number: '01',
@@ -169,26 +154,3 @@ export const flowSteps = [
     example: 'Adoptar la fórmula optimizada con el ahorro de costo respaldado por la percepción del consumidor.',
   },
 ]
-
-export type ClientLogo = { id: string, name: string, src: string, viewBox: string, tone?: 'badge-teal' | 'badge-red' }
-
-export const clientRows: ClientLogo[][] = [
-  [
-    { id: '01', name: 'Logotipo de cliente CID', src: client01, viewBox: '179 199 1698 1637' },
-    { id: 'colgate', name: 'Colgate', src: colgateLogo, viewBox: '20 726 1951 539' },
-    { id: 'givaudan', name: 'Givaudan', src: givaudanLogo, viewBox: '22 775 1957 450' },
-    { id: 'iff', name: 'IFF', src: iffLogo, viewBox: '203 203 1594 1594' },
-    { id: 'jafra', name: 'Jafra', src: jafraLogo, viewBox: '197 732 1606 742' },
-    { id: 'loreal', name: 'L’Oréal', src: lorealLogo, viewBox: '180 180 1653 1653' },
-    { id: 'pg', name: 'P&G', src: pgLogo, viewBox: '261 280 1465 1461' },
-  ],
-  [
-    { id: '08', name: 'Emblema de cliente CID', src: client08, viewBox: '177 355 1640 1213' },
-    { id: 'firmenich', name: 'Firmenich', src: firmenichLogo, viewBox: '83 739 1821 519' },
-    { id: 'sabor-teal', name: 'Sabor del Año 2026', src: saborTealLogo, viewBox: '270 166 1448 1666', tone: 'badge-teal' },
-    { id: '11', name: 'Logotipo geométrico de cliente CID', src: client11, viewBox: '279 273 1424 1430' },
-    { id: '12', name: 'Emblema de cliente CID con toro', src: client12, viewBox: '250 238 1552 1533' },
-    { id: 'sabor-red', name: 'Sabor del Año 2026', src: saborRedLogo, viewBox: '202 88 1584 1826', tone: 'badge-red' },
-  ],
-]
-

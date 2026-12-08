@@ -1,5 +1,8 @@
 import ServicesExplorer from './ServicesExplorer'
 import NotFoundPage from './NotFoundPage'
+import PrivacyPage from './PrivacyPage'
+import RouteMeta from './RouteMeta'
+import HomeFaq from './HomeFaq'
 import ClientGallery from './ClientGallery'
 import DecisionFlow from './DecisionFlow'
 import ConsumerJourney from './ConsumerJourney'
@@ -17,9 +20,7 @@ import { scrollToElement, scrollToTop } from './SmoothScroll'
 import americasMap from './americas-map.svg'
 import { services, consumerMethods } from './homeContent'
 
-const BrandLab = lazy(() => import('./BrandExperiments'))
 const HorizontalServices = lazy(() => import('./servicios-horizontal/HorizontalServices'))
-const InicioPrueba = lazy(() => import('./inicio-prueba/InicioPrueba'))
 
 const otherServices = services.filter(service => service.number !== '01')
 
@@ -57,13 +58,13 @@ function ScrollReveals({ pathname }: { pathname: string }) {
   return null
 }
 
-function PageLoadIntro({ onActiveChange }: { onActiveChange?: (active: boolean) => void }) {
-  const [visible, setVisible] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+function PageLoadIntro({ enabled, onActiveChange }: { enabled: boolean, onActiveChange?: (active: boolean) => void }) {
+  const [visible, setVisible] = useState(() => enabled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   useEffect(() => {
-    onActiveChange?.(visible)
+    onActiveChange?.(visible && enabled)
     return () => onActiveChange?.(false)
-  }, [visible, onActiveChange])
+  }, [visible, enabled, onActiveChange])
 
   useEffect(() => {
     if (!visible) return
@@ -71,7 +72,7 @@ function PageLoadIntro({ onActiveChange }: { onActiveChange?: (active: boolean) 
     return () => window.clearTimeout(timer)
   }, [visible])
 
-  if (!visible) return null
+  if (!visible || !enabled) return null
   return <div className="site-intro" aria-hidden="true">
     <div className="site-intro-content">
       <span className="site-intro-kicker">PERSONAS · INSIGHTS · OPORTUNIDADES</span>
@@ -91,7 +92,6 @@ const NAV_ITEMS = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/servicios', label: 'Servicios' },
   { to: '/nosotros', label: 'Nosotros' },
-  { to: '/prueba', label: 'Prueba' },
   { to: '/nosotros#contacto', label: 'Contacto', hash: true },
 ]
 
@@ -132,15 +132,13 @@ function Header() {
 }
 
 function Footer() {
-  const { pathname } = useLocation()
-  const showPreviewLink = pathname === '/nosotros' || pathname === '/servicios' || pathname === '/inicio-prueba'
   return <footer className="footer">
     <div className="container footer-top">
       <div><Brand /><p>Investigación que convierte percepción en decisiones de negocio.</p></div>
-      <div className="footer-links"><Link to="/">Inicio</Link><Link to="/servicios">Servicios</Link><Link to="/nosotros">Nosotros</Link><Link to="/nosotros#contacto">Contacto</Link>{showPreviewLink && <Link to="/inicio-prueba">Inicio Prueba</Link>}</div>
+      <div className="footer-links"><Link to="/">Inicio</Link><Link to="/servicios">Servicios</Link><Link to="/nosotros">Nosotros</Link><Link to="/nosotros#contacto">Contacto</Link></div>
       <div className="footer-contact"><span>{CONTACT.city.toUpperCase()}</span><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></div>
     </div>
-    <div className="container footer-bottom"><span>© {new Date().getFullYear()} CID Consultores</span><span>Personas. Insights. Oportunidades.</span></div>
+    <div className="container footer-bottom"><span>© {new Date().getFullYear()} CID Consultores · <Link to="/privacidad">Aviso de privacidad</Link></span><span>Personas. Insights. Oportunidades.</span></div>
   </footer>
 }
 
@@ -165,8 +163,8 @@ function ParticleCopy({ className, children }: { className?: string, children: R
 
 function HomePage() {
   return <>
-    <AromaticHero description="Probamos aromas, sabores y otros productos con consumidores y paneles entrenados para ayudarte a elegir qué lanzar o qué mejorar." />
-    <ClientGallery />
+    <AromaticHero eyebrow="PRUEBAS SENSORIALES Y ESTUDIOS CON CONSUMIDORES"
+      description="Probamos aromas, sabores y otros productos con consumidores y paneles entrenados para ayudarte a elegir qué lanzar o qué mejorar." />
     <section className="section intro-section home-expertise" aria-labelledby="home-expertise-title">
       <div className="container intro-grid">
         <div className="intro-copy">
@@ -178,10 +176,12 @@ function HomePage() {
         <div className="intro-photo"><ImagePanel src={images.sensory} alt="Participantes comparando muestras en una evaluación sensorial" /></div>
       </div>
     </section>
-    <KeyFigures />
-    <Suspense fallback={<div style={{ minHeight: '100svh', background: '#0b1e3d' }} />}><HorizontalServices /></Suspense>
+    <Suspense fallback={<div className="home-services-placeholder" />}><HorizontalServices /></Suspense>
     <ConsumerJourney />
+    <ClientGallery />
+    <KeyFigures />
     <DecisionFlow />
+    <HomeFaq />
     <ClosingCTA />
   </>
 }
@@ -251,6 +251,7 @@ function ContactForm() {
     </div>
     <div className="form-trap" aria-hidden="true"><label>No llenar este campo<input name="web" tabIndex={-1} autoComplete="off" /></label></div>
     <button className="button button-teal action-control action-glide" type="submit" disabled={status === 'sending'} aria-busy={status === 'sending'}><ActionContent>{status === 'sending' ? 'Enviando...' : 'Enviar consulta'}</ActionContent></button>
+    <p className="form-legal">Al enviar aceptas nuestro <Link to="/privacidad">Aviso de privacidad</Link>.</p>
     {status === 'sent' && <p className="form-feedback" role="status">Gracias, recibimos tu consulta. Te contactaremos pronto.</p>}
     {status === 'error' && <p className="form-feedback is-error" role="alert">No pudimos enviar tu consulta. Intenta de nuevo o escríbenos a <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.</p>}
   </form>
@@ -310,12 +311,13 @@ function AnimatedPages() {
 
   return <>
     <ScrollReveals pathname={displayLocation.pathname} />
+    <RouteMeta pathname={displayLocation.pathname} />
     <main className={`page-stage ${phase === 'idle' ? '' : `is-${phase}`}`} data-route={displayLocation.pathname}>
       <Routes location={displayLocation}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/inicio-prueba" element={<><AromaticHero /><Suspense fallback={null}><InicioPrueba /></Suspense></>} />
         <Route path="/servicios" element={<ServicesExplorer />} />
         <Route path="/nosotros" element={<AboutPage />} />
+        <Route path="/privacidad" element={<PrivacyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </main>
@@ -374,14 +376,11 @@ export default function App() {
   const { pathname } = useLocation()
   const shell = useRef<HTMLDivElement>(null)
   const [introActive, setIntroActive] = useState(false)
-  const prueba = pathname === '/prueba'
-  const headerState = useHeaderState(shell, pathname, introActive && !prueba)
-  const pageClass = prueba ? 'prueba-page' : pathname === '/inicio-prueba' ? 'inicio-prueba-page' : ''
-  return <div className={`site-shell ${pageClass} ${headerState}`} ref={shell}>
-    {!prueba && <PageLoadIntro onActiveChange={setIntroActive} />}
+  const headerState = useHeaderState(shell, pathname, introActive)
+  return <div className={`site-shell ${headerState}`} ref={shell}>
+    <PageLoadIntro enabled={pathname !== '/'} onActiveChange={setIntroActive} />
     <Header />
-    {prueba
-      ? <><AromaticHero /><Suspense fallback={null}><BrandLab embedded /></Suspense></>
-      : <><AnimatedPages /><Footer /></>}
+    <AnimatedPages />
+    <Footer />
   </div>
 }

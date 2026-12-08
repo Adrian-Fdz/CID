@@ -42,7 +42,7 @@
   mask-image: linear-gradient(90deg, transparent 10%, #0002 29%, #000 49%);
 }
 
-.aroma-stage img, .aroma-stage canvas {
+.aroma-stage img, .aroma-stage canvas, .aroma-stage video {
   display: block;
   position: absolute;
   inset: 0;
@@ -53,6 +53,22 @@
 .aroma-stage canvas { visibility: hidden; }
 .aroma-stage canvas.is-ready { visibility: visible; }
 .aroma-stage canvas.is-ready + img { visibility: hidden; }
+.aroma-stage .aroma-loop { opacity: 0; object-fit: fill; pointer-events: none; }
+.aroma-stage .aroma-loop.is-ready { opacity: 1; }
+.aroma-stage:has(.aroma-loop.is-ready) > img { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .aroma-stage[data-fallback="true"]:not(:has(.aroma-loop.is-ready)) > img {
+    animation: aroma-fallback-drift 8.33s ease-in-out infinite alternate;
+  }
+  @keyframes aroma-fallback-drift {
+    to { transform: translate(1.1%, -.85%) scale(1.025); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aroma-stage .aroma-loop { display: none; }
+}
 
 @media (min-width: 801px) and (max-width: 1100px) {
   .aroma-stage {
@@ -153,8 +169,8 @@
 
 @media (max-width: 560px) {
   .aroma-hero {
-    --aroma-gutter: clamp(20px, 7.5vw, 36px);
-    grid-template-rows: auto minmax(clamp(240px, 74vw, 398px), 1fr);
+    --aroma-gutter: clamp(18px, 6vw, 32px);
+    grid-template-rows: auto minmax(clamp(260px, 78vw, 415px), 1fr);
   }
 
   .aroma-hero .hero-copy { padding-top: clamp(23px, 6.4vw, 36px); }
@@ -168,7 +184,7 @@
   .aroma-hero .section-tag i { width: clamp(21px, 7.8vw, 32px); }
 
   .aroma-hero .hero-copy h1 {
-    font-size: min(13vw, 65px);
+    font-size: min(13.5vw, 72px);
     line-height: .96;
     margin: clamp(22px, 6.7vw, 34px) 0 clamp(19px, 5.4vw, 26px);
   }
@@ -189,10 +205,10 @@
   .aroma-hero .aromatic-background { top: clamp(-280px, -59vw, -183px); }
 
   .aroma-hero .aroma-stage {
-    top: 8vw;
-    right: -8%;
-    width: 177%;
-    aspect-ratio: 1.26;
+    top: 5vw;
+    right: -16%;
+    width: 204%;
+    aspect-ratio: 1.23;
     transform: skewY(-13deg);
   }
 }

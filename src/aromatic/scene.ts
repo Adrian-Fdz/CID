@@ -1,4 +1,5 @@
 import { LightTrails } from './LightTrails'
+import { silkPlaybackRate } from './motion'
 import { program } from './glProgram'
 import botanicalUrl from './botanica.webp'
 import textileUrl from './satin.webp'
@@ -44,9 +45,20 @@ const botanicals = [
   { tile: 2, x: .977, y: .075, z: .63, size: .226, angle: -1.59, blur: .047, opacity: .37 },
 ]
 
-function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
-  const gl = canvas.getContext('webgl', { alpha: true, depth: true, antialias: true, powerPreference: 'low-power' })
+function getSilkContext(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext('webgl', {
+    alpha: true, depth: true, antialias: true, failIfMajorPerformanceCaveat: true,
+  })
   if (!gl) return null
+  // Some browsers still grant a context backed by a software renderer.
+  const debug = gl.getExtension('WEBGL_debug_renderer_info')
+  if (debug && /swiftshader|llvmpipe|softpipe|software rasterizer|basic render driver/i.test(
+    gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+  )) return null
+  return gl
+}
+
+function createScene(gl: WebGLRenderingContext, canvas: HTMLCanvasElement, images: HTMLImageElement[], compact: boolean) {
   const silk = program(gl, silkVertex, silkFragment)
   const botanical = program(gl, botanicalVertex, botanicalFragment)
   const pollen = program(gl, pollenVertex, pollenFragment)
@@ -64,7 +76,7 @@ function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
     disposeMaterials()
     return null
   }
-  const sheet = grid(gl, 212, 54)
+  const sheet = compact ? grid(gl, 160, 44) : grid(gl, 212, 54)
   const quad = grid(gl, 1, 1)
   const moteCount = 32
   gl.bindBuffer(gl.ARRAY_BUFFER, seeds)
@@ -123,7 +135,7 @@ function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
   }
 
   return {
-    draw(time: number) {
+    draw(time: number, pixelRatio: number) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       drawBotanical(0, time)
@@ -140,7 +152,7 @@ function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
       gl.drawArrays(gl.POINTS, 0, moteCount)
       gl.depthMask(true)
       for (let i = 3; i < botanicals.length; i++) drawBotanical(i, time)
-      trails?.draw(time, canvas.width / Math.max(1, canvas.clientWidth))
+      trails?.draw(time, pixelRatio)
     },
     dispose() {
       trails?.dispose()
@@ -150,60 +162,112 @@ function createScene(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
   }
 }
 
-export function mountSilk(canvas: HTMLCanvasElement) {
+export function mountSilk(canvas: HTMLCanvasElement, showFallback: (visible: boolean) => void) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const compact = matchMedia('(max-width: 560px)')
   const images = [new Image(), new Image()]
+  let gl: WebGLRenderingContext | null = null
   let scene: ReturnType<typeof createScene> = null
   let visible = false
   let unavailable = false
   let frame = 0
   let last = 0
+  let next = 0
   let time = 0
+  let resumeTimer = 0
+  let pixelWidth = canvas.width, pixelHeight = canvas.height, pixelRatio = 1
+  const interval = 1000 / 30
   const render = (now: number) => {
-    if (!last || now-last >= 1000/30-1) {
-      if (last) time += (now-last)/1000
+    if (!next || now + 1 >= next) {
+      if (last) time += (now - last) * silkPlaybackRate / 1000
       last = now
-      scene?.draw(time)
+      next = next ? next + Math.max(1, Math.floor((now - next) / interval) + 1) * interval : now + interval
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight
+      scene?.draw(time, pixelRatio)
       if (!canvas.classList.contains('is-ready')) canvas.classList.add('is-ready')
     }
     frame = requestAnimationFrame(render)
   }
   const sync = () => {
     cancelAnimationFrame(frame)
-    last = 0
+    last = next = 0
     if (unavailable || reduced.matches) canvas.classList.remove('is-ready')
-    if (!visible || document.hidden || unavailable || reduced.matches) return
-    if (!images[0].src) {
-      images[0].src = botanicalUrl
-      images[1].src = textileUrl
+    showFallback(unavailable && !reduced.matches && visible && !document.hidden)
+    if (!visible || document.hidden || unavailable || reduced.matches || resumeTimer) return
+    try {
+      gl ??= getSilkContext(canvas)
+      if (gl) {
+        if (!images[0].src) {
+          images[0].src = botanicalUrl
+          images[1].src = textileUrl
+        }
+        if (images.some(image => !image.complete || !image.naturalWidth)) return
+        scene ??= createScene(gl, canvas, images, compact.matches)
+      }
+    } catch {
+      scene = null
     }
-    if (images.some(image => !image.complete || !image.naturalWidth)) return
-    scene ??= createScene(canvas, images)
-    if (!scene) { unavailable = true; return }
+    if (!scene) { unavailable = true; showFallback(true); return }
     frame = requestAnimationFrame(render)
   }
   const resize = new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect
-    const ratio = Math.min(devicePixelRatio, 1.7, 2100/Math.max(1,width))
-    canvas.width = Math.max(1, Math.round(width*ratio))
-    canvas.height = Math.max(1, Math.round(height*ratio))
-    if (visible && !reduced.matches && !document.hidden) scene?.draw(time)
+    const pixelLimit = compact.matches ? 1450 : 2880
+    const ratio = Math.min(devicePixelRatio, compact.matches ? 1.6 : 2, pixelLimit / Math.max(1, width))
+    pixelWidth = Math.max(1, Math.round(width*ratio))
+    pixelHeight = Math.max(1, Math.round(height*ratio))
+    pixelRatio = pixelWidth / Math.max(1, width)
   })
-  const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() })
-  const lost = (event: Event) => { event.preventDefault(); unavailable = true; scene = null; sync() }
+  // Keep the last composited frame during a gesture. Resume from its scene time
+  // so neither the folds nor the light trails jump when scrolling settles.
+  const onScroll = () => {
+    if (unavailable || reduced.matches || document.hidden) return
+    cancelAnimationFrame(frame)
+    clearTimeout(resumeTimer)
+    resumeTimer = window.setTimeout(() => {
+      resumeTimer = 0
+      sync()
+    }, 140)
+  }
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (visible) window.addEventListener('scroll', onScroll, { passive: true })
+    else {
+      window.removeEventListener('scroll', onScroll)
+      clearTimeout(resumeTimer)
+      resumeTimer = 0
+    }
+    sync()
+  })
+  const lost = (event: Event) => {
+    event.preventDefault()
+    unavailable = true
+    gl = scene = null
+    sync()
+  }
   const restored = () => { unavailable = false; sync() }
   resize.observe(canvas)
-  visibility.observe(canvas)
-  images.forEach(image => image.addEventListener('load', sync))
+  const failedTexture = () => { unavailable = true; sync() }
+  visibility.observe(canvas.closest('.aroma-hero') ?? canvas)
+  images.forEach(image => {
+    image.addEventListener('load', sync)
+    image.addEventListener('error', failedTexture)
+  })
   document.addEventListener('visibilitychange', sync)
   reduced.addEventListener('change', sync)
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', restored)
   return () => {
     cancelAnimationFrame(frame)
+    clearTimeout(resumeTimer)
+    window.removeEventListener('scroll', onScroll)
     resize.disconnect()
     visibility.disconnect()
-    images.forEach(image => image.removeEventListener('load', sync))
+    images.forEach(image => {
+      image.removeEventListener('load', sync)
+      image.removeEventListener('error', failedTexture)
+    })
     document.removeEventListener('visibilitychange', sync)
     reduced.removeEventListener('change', sync)
     canvas.removeEventListener('webglcontextlost', lost)

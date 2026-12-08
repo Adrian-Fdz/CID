@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
@@ -10,19 +10,30 @@ import './horizontal-services.css'
 
 gsap.registerPlugin(ScrollTrigger)
 
+const animatedLayout = '(min-width: 801px) and (prefers-reduced-motion: no-preference)'
+
 // Recorrido horizontal de servicios: la sección se fija y el scroll vertical mueve las tarjetas de lado a lado
 // hasta llegar al final; entonces el scroll vuelve a ser vertical. Con movimiento reducido es un carril deslizable normal.
 export default function HorizontalServices() {
   const root = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
+  const [animated, setAnimated] = useState(() => matchMedia(animatedLayout).matches)
   const total = services.length
+
+  useEffect(() => {
+    const mode = matchMedia(animatedLayout)
+    const update = () => setAnimated(mode.matches)
+    mode.addEventListener('change', update)
+    update()
+    return () => mode.removeEventListener('change', update)
+  }, [])
 
   useLayoutEffect(() => {
     const section = root.current
     const rail = track.current
     if (!section || !rail) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!animated) return
 
     const ctx = gsap.context(() => {
       const distance = () => Math.max(0, rail.scrollWidth - window.innerWidth)
@@ -96,7 +107,21 @@ export default function HorizontalServices() {
       setSmoothWheel(true)
       ctx.revert()
     }
-  }, [])
+  }, [animated])
+
+  if (!animated) return <section className="hs-compact" aria-labelledby="services-quick-title">
+    <div className="container">
+      <h2 id="services-quick-title">Qué podemos <em>evaluar contigo.</em></h2>
+      <ul>
+        {services.map(service => <li key={service.number}>
+          <Link to={'/servicios#' + (service.id ?? 'estudios-consumidores')}>
+            <span><strong>{service.title}</strong><small>{service.short}</small></span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
+        </li>)}
+      </ul>
+    </div>
+  </section>
 
   return <section className="hs" ref={root} aria-label="Servicios de CID">
     <div className="hs-grid" aria-hidden="true" />
@@ -106,6 +131,7 @@ export default function HorizontalServices() {
         <span className="hs-tag hs-reveal"><i />SERVICIOS</span>
         <h2 className="hs-reveal">Cinco formas de entender <em>la percepción.</em></h2>
         <p className="hs-reveal">Unimos la investigación con el criterio sensorial para responder a cada reto con la profundidad que necesita.</p>
+        <Link className="hs-link hs-catalog hs-reveal" to="/servicios">Ver todos los servicios <ArrowUpRight size={17} aria-hidden="true" /></Link>
         <span className="hs-hint hs-reveal" aria-hidden="true">Sigue bajando para recorrerlos <b /></span>
       </div>
 
@@ -130,7 +156,7 @@ export default function HorizontalServices() {
               : 'outcome' in service && service.outcome
                 ? <div className="hs-outcome hs-reveal"><h4>LO QUE OBTIENES</h4><p>{service.outcome}</p></div>
                 : null}
-            <Link className="hs-link hs-reveal" to={service.number === '01' ? '/servicios' : to}>{service.number === '01' ? 'Ver el detalle del servicio' : 'Cotizar este servicio'} <ArrowUpRight size={18} /></Link>
+            <Link className="hs-link hs-reveal" to={service.number === '01' ? '/servicios#estudios-consumidores' : to}>{service.number === '01' ? 'Ver el detalle del servicio' : 'Cotizar este servicio'} <ArrowUpRight size={18} /></Link>
           </div>
         </article>
       })}

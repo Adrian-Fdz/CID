@@ -70,7 +70,7 @@ function Capability({ service, index }: { service: (typeof services)[number]; in
   const [engaged, setEngaged] = useState(false)
   const interaction = interactions[index]
   const Icon = interaction.icon
-  return <article className={'sx-chapter sx-' + interaction.kind} id={service.id} data-engaged={engaged}>
+  return <article className={'sx-chapter sx-' + interaction.kind} id={service.id} tabIndex={-1} data-sx-anchor data-engaged={engaged}>
     <figure className="sx-figure" data-sx-arrive>
       <div className="sx-frame" id={'sx-view-' + service.id}>
         <img src={service.image} alt={interaction.alternate && engaged ? '' : service.imageAlt} loading="lazy" decoding="async" />

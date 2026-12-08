@@ -1,0 +1,47 @@
+.home-faq {
+  color: #10293a;
+  background: #ebefe6;
+  padding-block: clamp(52px, 7vw, 105px);
+  scroll-margin-top: 86px;
+}
+.home-faq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+  gap: clamp(22px, 5.4vw, 86px);
+  align-items: start;
+}
+.home-faq h2 {
+  color: inherit;
+  font-size: clamp(41px, 5.2vw, 75px);
+  line-height: .98;
+  margin: 0;
+}
+.home-faq h2 em { display: block; color: #256454; }
+.home-faq-list { border-top: 1px solid #2d615147; }
+.home-faq details { border-bottom: 1px solid #2d615147; }
+.home-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 56px;
+  color: #10293a;
+  padding: 15px 2px;
+  cursor: pointer;
+  list-style: none;
+  line-height: 1.28;
+  font-size: clamp(17px, 1.55vw, 22px);
+}
+.home-faq summary::-webkit-details-marker { display: none; }
+.home-faq summary:is(:hover, :focus-visible), .home-faq details[open] summary { color: #256454; }
+.home-faq summary:focus-visible { outline: 2px solid #256454; outline-offset: 3px; }
+.home-faq summary svg { color: #256454; flex: none; }
+.home-faq details[open] summary svg { transform: rotate(45deg); }
+.home-faq details p { margin: 0; padding: 0 26px 17px 2px; max-width: 62ch; line-height: 1.48; color: #415952; }
+@media (max-width: 760px) {
+  .home-faq-layout { grid-template-columns: minmax(0, 1fr); }
+  .home-faq h2 em { display: inline; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-faq summary svg { transition: transform .22s ease; }
+}

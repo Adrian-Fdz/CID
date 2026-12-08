@@ -43,6 +43,20 @@
 .hs-outcome p{margin:0;color:#f7f4ee;font-size:15px;line-height:1.5}
 .hs-link{position:relative;display:inline-flex;align-items:center;gap:8px;padding-bottom:4px;border-bottom:1px solid #5fd0bd;color:#fff;font-size:14px;font-weight:500;transition:gap .35s,color .3s}
 .hs-link:hover{gap:14px;color:#5fd0bd}
+.hs-catalog{display:flex;width:fit-content;margin-top:16px}
+
+.hs-compact{padding-block:clamp(42px,7vw,72px);background:#0b1e3d;color:#f7f4ee;scroll-margin-top:86px}
+.hs-compact h2{margin:0 0 20px;color:inherit;font-size:clamp(35px,6vw,61px);line-height:1.06}
+.hs-compact h2 em{color:#8ad9c9}
+.hs-compact ul{list-style:none;margin:0;padding:0;border-top:1px solid #b9c6d649}
+.hs-compact li{border-bottom:1px solid #b9c6d649}
+.hs-compact a{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:11px 0;color:#f7f4ee}
+.hs-compact strong,.hs-compact small{display:block}
+.hs-compact strong{font-size:clamp(17px,2vw,24px);line-height:1.2;font-weight:500}
+.hs-compact small{margin-top:3px;color:#cad6e4;line-height:1.35;font-size:14px}
+.hs-compact a svg{color:#8ad9c9;flex:none}
+.hs-compact a:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:.19em}
+.hs-compact a:focus-visible{outline:2px solid #e0bd7f;outline-offset:2px}
 
 
 /* Carril de progreso */

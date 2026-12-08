@@ -101,22 +101,29 @@ export function mountParticleText(copy: HTMLElement, allowReplay = false) {
   let frame = 0, lastTime = 0, disposed = false
   const moving = new Map<number, Droplet>()
 
-  function prepare() {
+  function prepare(force = false) {
     if (disposed) return
+    const rect = text!.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const parent = copy.getBoundingClientRect()
+    const ratio = Math.min(2, Math.max(1.5, devicePixelRatio))
+    const origin = { x: rect.left - margin, y: rect.top - margin }
+    const offsetX = (origin.x - parent.left) + 'px'
+    const offsetY = (origin.y - parent.top) + 'px'
+    const pixelWidth = Math.ceil((rect.width + margin * 2) * ratio)
+    const pixelHeight = Math.ceil((rect.height + margin * 2) * ratio)
+    if (!force && ink && ratio === scale && width === pixelWidth && height === pixelHeight
+      && canvas.style.left === offsetX && canvas.style.top === offsetY) return
     cancelAnimationFrame(frame)
     frame = lastTime = 0
     moving.clear()
     pointer = previous = undefined
     sweep = undefined
-    const rect = text!.getBoundingClientRect()
-    if (!rect.width || !rect.height) return
-    const parent = copy.getBoundingClientRect()
-    scale = Math.min(2, Math.max(1.5, devicePixelRatio))
-    const origin = { x: rect.left - margin, y: rect.top - margin }
-    width = canvas.width = Math.ceil((rect.width + margin * 2) * scale)
-    height = canvas.height = Math.ceil((rect.height + margin * 2) * scale)
+    scale = ratio
+    width = canvas.width = pixelWidth
+    height = canvas.height = pixelHeight
     Object.assign(canvas.style, {
-      left: (origin.x - parent.left) + 'px', top: (origin.y - parent.top) + 'px',
+      left: offsetX, top: offsetY,
       width: width / scale + 'px', height: height / scale + 'px',
     })
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -194,8 +201,8 @@ export function mountParticleText(copy: HTMLElement, allowReplay = false) {
     for (const d of moving.values()) d.targetX = d.targetY = 0
     excite(time)
     const bounds: Bounds = { left: width, top: height, right: 0, bottom: 0 }
+    const drag = Math.exp(-12 * dt)
     for (const d of moving.values()) {
-      const drag = Math.exp(-12 * dt)
       d.vx = (d.vx + (d.targetX - d.dx) * 66 * dt) * drag
       d.vy = (d.vy + (d.targetY - d.dy) * 66 * dt) * drag
       d.dx += d.vx * dt
@@ -245,8 +252,13 @@ export function mountParticleText(copy: HTMLElement, allowReplay = false) {
 
   function move(event: PointerEvent) {
     if (sweep) return
-    if (!ink || event.pointerType !== 'mouse' || event.buttons) { leave(); return }
+    if (event.pointerType !== 'mouse' || event.buttons) { leave(); return }
     if (replay && event.target instanceof Node && replay.contains(event.target)) { leave(); return }
+    if (!ink) {
+      if (!(event.target instanceof Node) || !text!.contains(event.target)) return
+      prepare()
+      if (!ink) return
+    }
     const rect = canvas.getBoundingClientRect()
     const radius = subtitle && event.clientY > subtitle.getBoundingClientRect().top - 10 ? 27 : 42
     pointer = { x: (event.clientX - rect.left) * scale, y: (event.clientY - rect.top) * scale, radius }
@@ -255,6 +267,7 @@ export function mountParticleText(copy: HTMLElement, allowReplay = false) {
   function leave() { pointer = undefined }
 
   function playSweep() {
+    if (!ink) prepare()
     if (!ink || sweep) return
     const box = heading!.getBoundingClientRect()
     const rect = canvas.getBoundingClientRect()
@@ -264,10 +277,12 @@ export function mountParticleText(copy: HTMLElement, allowReplay = false) {
   }
 
   replay?.addEventListener('click', playSweep)
-  const resize = new ResizeObserver(prepare)
+  const resize = new ResizeObserver(() => { if (ink) prepare() })
   resize.observe(text)
-  document.fonts.ready.then(prepare)
-  document.fonts.addEventListener('loadingdone', prepare)
+  const refreshFont = () => { if (ink) prepare(true) }
+  document.fonts.addEventListener('loadingdone', refreshFont)
+  // The replay button is shown once its canvas is ready, even on touch screens.
+  if (replay) void document.fonts.ready.then(() => prepare())
   copy.addEventListener('pointermove', move, { passive: true })
   copy.addEventListener('pointerleave', leave)
   copy.addEventListener('pointerdown', leave)
@@ -277,7 +292,7 @@ export function mountParticleText(copy: HTMLElement, allowReplay = false) {
     disposed = true
     resize.disconnect()
     cancelAnimationFrame(frame)
-    document.fonts.removeEventListener('loadingdone', prepare)
+    document.fonts.removeEventListener('loadingdone', refreshFont)
     copy.removeEventListener('pointermove', move)
     copy.removeEventListener('pointerleave', leave)
     copy.removeEventListener('pointerdown', leave)

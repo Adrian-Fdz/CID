@@ -3,7 +3,7 @@ import { ActionLink } from '../ActionControls'
 import AromaticBackground from './AromaticBackground'
 import { useParticleText } from './useParticleText'
 
-export default function AromaticHero({ description }: { description?: string }) {
+export default function AromaticHero({ description, eyebrow }: { description?: string, eyebrow?: string }) {
   const copy = useRef<HTMLDivElement>(null)
   useParticleText(copy)
 
@@ -11,7 +11,7 @@ export default function AromaticHero({ description }: { description?: string }) 
     <AromaticBackground />
     <div className="aroma-hero-inner">
       <div className="hero-copy" ref={copy}>
-        <span className="section-tag"><i />INVESTIGACIÓN QUE IMPULSA DECISIONES</span>
+        <span className="section-tag"><i />{eyebrow ?? 'INVESTIGACIÓN QUE IMPULSA DECISIONES'}</span>
         <div className="aroma-text-content">
           <h1>Transformamos<br />percepción en<br /><em>estrategia.</em></h1>
           <p>{description ?? 'Investigación de mercado, consumer insights y evaluación sensorial para convertir lo que las personas perciben, sienten y prefieren en decisiones de negocio.'}</p>
