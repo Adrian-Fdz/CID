@@ -184,6 +184,12 @@ function useAboutMotion(root: React.RefObject<HTMLDivElement | null>) {
         gsap.fromTo(el, { opacity: 1 }, { opacity: 0.2, ease: 'none', immediateRender: false, scrollTrigger: { trigger: el, start: 'bottom 35%', end: 'bottom top', scrub: 0.6 } })
       })
 
+      const sheet = page.querySelector<HTMLElement>('.ab-sheet')
+      if (sheet) gsap.fromTo(sheet, { y: 110, rotate: 2.5, scale: 0.94 }, { y: 0, rotate: 0, scale: 1, ease: 'none', scrollTrigger: { trigger: sheet, start: 'top bottom', end: 'top 30%', scrub: 0.6 } })
+      gsap.utils.toArray<HTMLElement>('.ab-next li', page).forEach((item, i) => {
+        gsap.fromTo(item, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.7, delay: i * 0.12, ease: 'power3.out', scrollTrigger: { trigger: item, start: 'top 88%', toggleActions: 'play none none reverse' } })
+      })
+
       const head = page.querySelector<HTMLElement>('.ab-method-head')
       const list = page.querySelector<HTMLElement>('.ab-steps')
       const rail = page.querySelector<HTMLElement>('.ab-method-rail i')
@@ -211,6 +217,13 @@ export default function AboutPage({ children }: { children: ReactNode }) {
   const { hash, key } = useLocation()
   const root = useRef<HTMLDivElement>(null)
   useAboutMotion(root)
+  // Un halo suave sigue al cursor dentro de la sección de contacto.
+  const glow = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== 'mouse') return
+    const box = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty('--glow-x', `${event.clientX - box.left}px`)
+    event.currentTarget.style.setProperty('--glow-y', `${event.clientY - box.top}px`)
+  }
   useEffect(() => {
     if (hash !== '#origen' && hash !== '#contacto' && hash !== '#valores') return
     const frame = requestAnimationFrame(() => {
@@ -221,7 +234,7 @@ export default function AboutPage({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(frame)
   }, [hash, key])
   return <div className="ab" ref={root}><Laboratory/><Origins/><Perspectives/><Values/><Method/><Region/>
-    <section className="ab-contact" id="contacto" tabIndex={-1} aria-labelledby="ab-contact-title"><div className="container ab-contact-grid">
+    <section className="ab-contact" id="contacto" tabIndex={-1} aria-labelledby="ab-contact-title" onPointerMove={glow}><div className="container ab-contact-grid">
       <div><h2 id="ab-contact-title">¿Qué necesitas<br/><em>descubrir?</em></h2>
         <p>Cuéntanos qué producto estás evaluando y qué decisión tienes por delante. Te ayudaremos a elegir cómo investigarlo.</p>
         <address className="ab-channels">
@@ -229,8 +242,13 @@ export default function AboutPage({ children }: { children: ReactNode }) {
           <a href={CONTACT.instagram} target="_blank" rel="noreferrer"><Instagram/>{CONTACT.instagramHandle}</a>
           <a href={CONTACT.linkedin} target="_blank" rel="noreferrer"><Linkedin/>{CONTACT.linkedinLabel}</a>
         </address>
+        <ol className="ab-next" aria-label="Qué pasa después de enviar">
+          <li><b>Leemos tu solicitud</b> y vemos qué decisión tienes por delante.</li>
+          <li><b>Te contactamos</b> para afinar la pregunta, el público y las muestras.</li>
+          <li><b>Recibes una propuesta</b> con método, alcance, tiempos y cotización.</li>
+        </ol>
         <Link className="ab-contact-alt" to="/servicios">¿Aún no sabes qué prueba necesitas? Ver servicios <ArrowUpRight size={17}/></Link>
-      </div>{children}
+      </div><div className="ab-sheet">{children}</div>
     </div></section>
   </div>
 }

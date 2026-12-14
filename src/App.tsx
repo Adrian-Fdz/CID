@@ -184,12 +184,22 @@ const serviceGroups = [
   { label: 'Otros servicios', items: otherServices.map(({ id, title }) => ({ id, title })) },
 ]
 
+// Datos que llenan el indicador de la ficha; coinciden con los obligatorios del formulario.
+const REQUIRED_FIELDS = ['nombre', 'empresa', 'email', 'servicio', 'industria', 'mensaje']
+const INDUSTRIES = ['Perfumería / Fragancias', 'Sabores / Alimentos', 'Cuidado personal', 'Productos del hogar', 'Bebidas', 'Otra']
+const TIMINGS = ['Lo antes posible', 'En 1 a 3 meses', 'Más adelante', 'Solo estoy explorando']
+
 function ContactForm() {
   const { search } = useLocation()
   const requested = new URLSearchParams(search).get('servicio')
   const initialService = serviceGroups.flatMap(group => group.items).find(item => item.id === requested)?.title ?? ''
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const openedAt = useRef(Date.now())
+  const [filled, setFilled] = useState<Record<string, boolean>>({})
+  const [folio] = useState(() => {
+    const now = new Date()
+    return 'CID-' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + '-' + Math.random().toString(16).slice(2, 6).toUpperCase()
+  })
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -203,34 +213,79 @@ function ContactForm() {
       })
       if (!response.ok) throw new Error(String(response.status))
       form.reset()
+      setFilled({})
       setStatus('sent')
     } catch {
       setStatus('error')
     }
   }
 
-  return <form className="contact-form" onSubmit={handleSubmit}>
-    <div className="form-two">
-      <label>Nombre<input name="nombre" placeholder="Tu nombre" autoComplete="name" maxLength={120} required /></label>
-      <label>Empresa<input name="empresa" placeholder="Nombre de tu empresa" autoComplete="organization" maxLength={160} required /></label>
+  const done = REQUIRED_FIELDS.filter(key => filled[key]).length
+  const ready = done === REQUIRED_FIELDS.length
+  const track = (event: FormEvent<HTMLFormElement>) => {
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const email = form.elements.namedItem('email') as HTMLInputElement | null
+    setFilled(Object.fromEntries(REQUIRED_FIELDS.map(key => [key, key === 'email' ? Boolean(email?.value && email.validity.valid) : String(data.get(key) ?? '').trim() !== ''])))
+  }
+
+  if (status === 'sent') return <div className="contact-form cf cf-sent" role="status">
+    <div className="cf-strip"><span>Solicitud de estudio</span><span>{folio}</span></div>
+    <div className="cf-sent-body">
+      <span className="cf-stamp" aria-hidden="true">Recibida</span>
+      <h3>Gracias, ya tenemos tu muestra.</h3>
+      <p>Leemos tu solicitud y te contactamos por el medio que elegiste para afinar la pregunta antes de proponer un método.</p>
+      <button type="button" className="cf-again" onClick={() => { setStatus('idle'); setFilled({}) }}>Enviar otra solicitud</button>
     </div>
-    <div className="form-two">
-      <label>Email<input name="email" type="email" placeholder="correo@empresa.com" autoComplete="email" maxLength={200} required /></label>
-      <label>Teléfono o WhatsApp<input name="telefono" type="tel" placeholder="+52 55 0000 0000" autoComplete="tel" maxLength={40} /></label>
-    </div>
-    <div className="form-two">
-      <label>Servicio de interés<span className="select-wrap"><select name="servicio" defaultValue={initialService} key={initialService} required><option value="" disabled>Selecciona una opción</option>{serviceGroups.map(group => <optgroup label={group.label} key={group.label}>{group.items.map(item => <option key={item.id}>{item.title}</option>)}</optgroup>)}<option>No lo sé aún</option></select><ChevronDown size={17} /></span></label>
-      <label>Industria<span className="select-wrap"><select name="industria" defaultValue="" required><option value="" disabled>Selecciona una opción</option><option>Perfumería / Fragancias</option><option>Sabores / Alimentos</option><option>Cuidado personal</option><option>Productos del hogar</option><option>Bebidas</option><option>Otra</option></select><ChevronDown size={17} /></span></label>
-    </div>
-    <label>¿Qué necesitas entender o evaluar?<textarea name="mensaje" rows={4} maxLength={4000} placeholder="Producto, objetivo del estudio, número aproximado de muestras, ciudades o países..." required /></label>
-    <div className="form-two">
-      <label>¿Para cuándo lo necesitas?<span className="select-wrap"><select name="plazo" defaultValue=""><option value="">Sin definir</option><option>Lo antes posible</option><option>En 1 a 3 meses</option><option>Más adelante</option><option>Solo estoy explorando</option></select><ChevronDown size={17} /></span></label>
-      <label>¿Cómo prefieres que te contactemos?<span className="select-wrap"><select name="contacto" defaultValue="Email"><option>Email</option><option>Teléfono</option><option>WhatsApp</option></select><ChevronDown size={17} /></span></label>
-    </div>
+  </div>
+
+  return <form className="contact-form cf" onSubmit={handleSubmit} onInput={track} onChange={track} data-ready={ready}>
+    <div className="cf-strip"><span>Solicitud de estudio</span><span>{folio}</span></div>
+
+    <fieldset className="cf-group">
+      <legend>Quién eres</legend>
+      <div className="form-two">
+        <label className="cf-field"><span>Nombre</span><input name="nombre" placeholder="Tu nombre" autoComplete="name" maxLength={120} required /><i aria-hidden="true" /></label>
+        <label className="cf-field"><span>Empresa</span><input name="empresa" placeholder="Nombre de tu empresa" autoComplete="organization" maxLength={160} required /><i aria-hidden="true" /></label>
+      </div>
+      <div className="form-two">
+        <label className="cf-field"><span>Email</span><input name="email" type="email" placeholder="correo@empresa.com" autoComplete="email" maxLength={200} required /><i aria-hidden="true" /></label>
+        <label className="cf-field"><span>Teléfono o WhatsApp <small>opcional</small></span><input name="telefono" type="tel" placeholder="+52 55 0000 0000" autoComplete="tel" maxLength={40} /><i aria-hidden="true" /></label>
+      </div>
+    </fieldset>
+
+    <fieldset className="cf-group">
+      <legend>Qué quieres decidir</legend>
+      <label className="cf-field"><span>Servicio de interés</span><span className="select-wrap"><select name="servicio" defaultValue={initialService} key={initialService} required><option value="" disabled>Selecciona una opción</option>{serviceGroups.map(group => <optgroup label={group.label} key={group.label}>{group.items.map(item => <option key={item.id}>{item.title}</option>)}</optgroup>)}<option>No lo sé aún</option></select><ChevronDown size={17} /></span><i aria-hidden="true" /></label>
+      <div className="cf-choice" role="radiogroup" aria-label="Industria">
+        <span className="cf-choice-label">Industria</span>
+        <div>{INDUSTRIES.map((option, i) => <label key={option}><input type="radio" name="industria" value={option} required={i === 0} /><span>{option}</span></label>)}</div>
+      </div>
+      <label className="cf-field"><span>¿Qué necesitas entender o evaluar?</span><textarea name="mensaje" rows={4} maxLength={4000} placeholder="Producto, objetivo del estudio, número aproximado de muestras, ciudades o países..." required /><i aria-hidden="true" /></label>
+    </fieldset>
+
+    <fieldset className="cf-group">
+      <legend>Cómo seguimos</legend>
+      <div className="cf-choice" role="radiogroup" aria-label="¿Para cuándo lo necesitas?">
+        <span className="cf-choice-label">¿Para cuándo lo necesitas?</span>
+        <div>{TIMINGS.map(option => <label key={option}><input type="radio" name="plazo" value={option} /><span>{option}</span></label>)}</div>
+      </div>
+      <div className="cf-choice cf-choice-segment" role="radiogroup" aria-label="¿Cómo prefieres que te contactemos?">
+        <span className="cf-choice-label">¿Cómo prefieres que te contactemos?</span>
+        <div>{['Email', 'Teléfono', 'WhatsApp'].map(option => <label key={option}><input type="radio" name="contacto" value={option} defaultChecked={option === 'Email'} /><span>{option}</span></label>)}</div>
+      </div>
+    </fieldset>
+
     <div className="form-trap" aria-hidden="true"><label>No llenar este campo<input name="web" tabIndex={-1} autoComplete="off" /></label></div>
-    <button className="button button-teal action-control action-glide" type="submit" disabled={status === 'sending'} aria-busy={status === 'sending'}><ActionContent>{status === 'sending' ? 'Enviando...' : 'Enviar consulta'}</ActionContent></button>
+
+    <div className="cf-footer">
+      <div className="cf-vial" aria-live="polite">
+        <div className="cf-tube" aria-hidden="true"><i style={{ '--cf-fill': done / REQUIRED_FIELDS.length } as React.CSSProperties} /></div>
+        <span>{ready ? 'Muestra lista para enviar' : `Datos clave ${done} de ${REQUIRED_FIELDS.length}`}</span>
+      </div>
+      <button className="button button-teal action-control action-glide" type="submit" disabled={status === 'sending'} aria-busy={status === 'sending'}><ActionContent>{status === 'sending' ? 'Enviando...' : 'Enviar solicitud'}</ActionContent></button>
+    </div>
     <p className="form-legal">Al enviar aceptas nuestro <Link to="/privacidad">Aviso de privacidad</Link>.</p>
-    {status === 'sent' && <p className="form-feedback" role="status">Gracias, recibimos tu consulta. Te contactaremos pronto.</p>}
     {status === 'error' && <p className="form-feedback is-error" role="alert">No pudimos enviar tu consulta. Intenta de nuevo o escríbenos a <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.</p>}
   </form>
 }
